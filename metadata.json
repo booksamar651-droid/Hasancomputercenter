@@ -1,0 +1,6 @@
+{
+  "name": "Panjika & Hijri — Islamic & Bengali Calendar",
+  "description": "Precision Gregorian, Bengali (Bangla Academy & Traditional), and Hijri Islamic calendar with monthly and 12-month views, date converter, event management, and Excel, PDF, and SVG exports.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
