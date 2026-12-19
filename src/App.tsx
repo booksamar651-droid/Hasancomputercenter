@@ -68,6 +68,7 @@ import { OwnerPanelView } from './components/OwnerPanelView';
 import { CartDrawer } from './components/CartDrawer';
 import { MonthlyView } from './components/MonthlyView';
 import { AnnualView } from './components/AnnualView';
+import { RamadanView } from './components/RamadanView';
 import { DateConverter } from './components/DateConverter';
 import { EventAdminView } from './components/EventAdminView';
 import { EventFormModal } from './components/EventFormModal';
@@ -85,6 +86,7 @@ const SITE_NAV_ITEMS: { id: SiteSection; label: string }[] = [
 const CALENDAR_SUB_TABS: { id: ActiveView; label: string }[] = [
   { id: 'monthly', label: 'Monthly' },
   { id: 'annual', label: '12-Month' },
+  { id: 'ramadan', label: 'Ramadan (রমজান)' },
   { id: 'converter', label: 'Converter' },
   { id: 'events', label: 'Events' },
 ];
@@ -929,6 +931,17 @@ export default function App() {
                 events={events}
                 onChangeYear={(y) => setViewYear(y)}
                 onJumpToMonth={handleJumpToMonth}
+              />
+            )}
+
+            {activeView === 'ramadan' && (
+              <RamadanView
+                settings={settings}
+                directorName={siteData.profile.directorName}
+                centerName={siteData.profile.centerName}
+                phone={siteData.profile.phone}
+                onUpdateHijriOffset={(offset) => updateSettings({ hijriOffset: offset })}
+                onToast={showToast}
               />
             )}
 

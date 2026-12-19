@@ -2,7 +2,7 @@ export type BengaliCalendarSystem = 'bangladesh-revised' | 'west-bengal-traditio
 export type HijriCalendarSystem = 'umalqura' | 'tabular';
 export type DisplayLanguage = 'bn' | 'en' | 'ar';
 export type CalendarDisplayMode = 'all' | 'english' | 'bengali' | 'arabic';
-export type ActiveView = 'monthly' | 'annual' | 'converter' | 'events';
+export type ActiveView = 'monthly' | 'annual' | 'ramadan' | 'converter' | 'events';
 export type WeekendPreset = 'fri-sat' | 'sat-sun' | 'fri';
 
 export type EventCategory = 'islamic' | 'bengali' | 'national' | 'holiday' | 'personal';
