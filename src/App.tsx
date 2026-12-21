@@ -7,6 +7,8 @@ import {
   KeyRound,
   LocateFixed,
   Lock,
+  LogIn,
+  LogOut,
   MapPin,
   Menu,
   MessageCircle,
@@ -16,6 +18,7 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   Sun,
+  UserCircle2,
   X,
 } from 'lucide-react';
 import {
@@ -34,7 +37,7 @@ import {
   WeekdayPosition,
   WeekendPreset,
 } from './types/calendar';
-import { DesignItem, SiteData, SiteSection } from './types/site';
+import { DesignItem, RegisteredUserAccount, SiteData, SiteSection } from './types/site';
 import {
   GREGORIAN_MONTHS,
   formatNum,
@@ -102,9 +105,19 @@ import { ExportModal } from './components/ExportModal';
 import { DesignCustomizationPanel } from './components/DesignCustomizationPanel';
 import { CalendarAccessGate } from './components/CalendarAccessGate';
 import { PaidDesignAccessModal } from './components/PaidDesignAccessModal';
+import { UserAuthModal } from './components/UserAuthModal';
+import { MyAccountModal } from './components/MyAccountModal';
 import { DemoRestrictedModal } from './components/DemoRestrictedModal';
 import { OwnerLoginGate } from './components/OwnerLoginGate';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
+import {
+  CURRENT_USER_ID_KEY,
+  REGISTERED_USERS_KEY,
+  clearCurrentUserId,
+  loadCurrentUserId,
+  loadRegisteredUsers,
+  saveRegisteredUsers,
+} from './utils/userAuth';
 import { useLanguage } from './i18n/LanguageContext';
 import { AppLanguage, LANGUAGE_OPTIONS, interpolate } from './i18n/translations';
 
@@ -192,24 +205,52 @@ export default function App() {
   const [unlockedCalendarCode, setUnlockedCalendarCode] = useState<string>(() =>
     loadCalendarAccessCode()
   );
+  const [registeredUsers, setRegisteredUsers] = useState<RegisteredUserAccount[]>(() =>
+    loadRegisteredUsers()
+  );
+  const [currentUserId, setCurrentUserId] = useState<string>(() => loadCurrentUserId());
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [demoModeActive, setDemoModeActive] = useState<boolean>(() => detectDemoRoute());
   const [demoBlockedAction, setDemoBlockedAction] = useState<string | null>(null);
   const [lockedDesignPrompt, setLockedDesignPrompt] = useState<DesignItem | null>(null);
   const [cartItemIds, setCartItemIds] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
 
+  const currentUser = useMemo(() => {
+    if (!currentUserId) return null;
+    return registeredUsers.find((u) => u.id === currentUserId) ?? null;
+  }, [registeredUsers, currentUserId]);
+
+  const hasValidAccessCode = useMemo(
+    () => isCalendarAccessCodeValid(unlockedCalendarCode, siteData),
+    [unlockedCalendarCode, siteData]
+  );
+
+  // Separate access checks: logging in alone NEVER unlocks Calendar or Paid Designs.
+  // Only Owner approval ON, an active Access Code, Free-for-Everyone mode, or Owner session unlocks them.
   const isCalendarUnlocked = useMemo(() => {
     if (siteData.calendarAccess?.freeForEveryone) return true;
     if (ownerAuthenticated) return true;
-    return isCalendarAccessCodeValid(unlockedCalendarCode, siteData);
-  }, [siteData, unlockedCalendarCode, ownerAuthenticated]);
+    if (hasValidAccessCode) return true;
+    return Boolean(currentUser?.calendarAccess);
+  }, [siteData.calendarAccess?.freeForEveryone, ownerAuthenticated, hasValidAccessCode, currentUser]);
+
+  const isPaidDesignsUnlocked = useMemo(() => {
+    if (siteData.calendarAccess?.freeForEveryone) return true;
+    if (ownerAuthenticated) return true;
+    if (hasValidAccessCode) return true;
+    return Boolean(currentUser?.paidDesignsAccess);
+  }, [siteData.calendarAccess?.freeForEveryone, ownerAuthenticated, hasValidAccessCode, currentUser]);
 
   const isSiteUnlocked = isCalendarUnlocked;
 
   const suspendedLicenseKey = useMemo(() => {
-    if (siteData.calendarAccess?.freeForEveryone || ownerAuthenticated) return null;
+    if (siteData.calendarAccess?.freeForEveryone || ownerAuthenticated || currentUser?.calendarAccess) {
+      return null;
+    }
     return getSuspendedLicenseKey(unlockedCalendarCode, siteData);
-  }, [siteData, unlockedCalendarCode, ownerAuthenticated]);
+  }, [siteData, unlockedCalendarCode, ownerAuthenticated, currentUser]);
 
   const isDemoAllowed = Boolean(siteData.calendarAccess?.demoModeEnabled);
   const isDemoMode = !isSiteUnlocked && isDemoAllowed && demoModeActive;
@@ -459,6 +500,10 @@ export default function App() {
         setUnlockedCalendarCode(loadCalendarAccessCode());
       } else if (e.key === OWNER_AUTH_KEY) {
         setOwnerAuthenticated(loadOwnerAuth());
+      } else if (e.key === REGISTERED_USERS_KEY) {
+        setRegisteredUsers(loadRegisteredUsers());
+      } else if (e.key === CURRENT_USER_ID_KEY) {
+        setCurrentUserId(loadCurrentUserId());
       }
     };
     const syncFromUrl = () => {
@@ -584,9 +629,52 @@ export default function App() {
     setCartOpen(true);
   };
 
+  const handleUserLogout = () => {
+    clearCurrentUserId();
+    setCurrentUserId('');
+    setAccountModalOpen(false);
+    showToast(t.userAuth.toastLoggedOut);
+  };
+
+  const handleToggleUserCalendarAccess = (userId: string, nextValue: boolean) => {
+    if (!ownerAuthenticated) return;
+    setRegisteredUsers((prev) => {
+      const next = prev.map((u) =>
+        u.id === userId ? { ...u, calendarAccess: nextValue } : u
+      );
+      saveRegisteredUsers(next);
+      return next;
+    });
+  };
+
+  const handleToggleUserPaidDesignsAccess = (userId: string, nextValue: boolean) => {
+    if (!ownerAuthenticated) return;
+    setRegisteredUsers((prev) => {
+      const next = prev.map((u) =>
+        u.id === userId ? { ...u, paidDesignsAccess: nextValue } : u
+      );
+      saveRegisteredUsers(next);
+      return next;
+    });
+  };
+
+  const handleDeleteUser = (userId: string) => {
+    if (!ownerAuthenticated) return;
+    setRegisteredUsers((prev) => {
+      const next = prev.filter((u) => u.id !== userId);
+      saveRegisteredUsers(next);
+      return next;
+    });
+    if (currentUserId === userId) {
+      clearCurrentUserId();
+      setCurrentUserId('');
+      setAccountModalOpen(false);
+    }
+  };
+
   const isDesignUnlocked = (design: DesignItem) =>
     design.pricingMode === 'free' ||
-    isCalendarUnlocked ||
+    isPaidDesignsUnlocked ||
     (vipPassActive &&
       (siteData.websitePackage.allDesignsFreeForBuyers ||
         design.includedInWebsitePass));
@@ -880,6 +968,41 @@ export default function App() {
             />
 
             {!showOwnerLogin && (
+              currentUser ? (
+                <div className="hidden sm:inline-flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setAccountModalOpen(true)}
+                    title={t.userAuth.myAccountBtn}
+                    className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer max-w-[160px]"
+                  >
+                    <UserCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                    <span className="truncate">{currentUser.fullName}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleUserLogout}
+                    aria-label={t.userAuth.logoutBtn}
+                    title={t.userAuth.logoutBtn}
+                    className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span className="hidden xl:inline">{t.userAuth.logoutBtn}</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>{t.userAuth.loginSignupBtn}</span>
+                </button>
+              )
+            )}
+
+            {!showOwnerLogin && (
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
@@ -954,6 +1077,48 @@ export default function App() {
                 </button>
               );
             })}
+            {!showOwnerLogin && (
+              <div className="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+                {currentUser ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileNavOpen(false);
+                        setAccountModalOpen(true);
+                      }}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 text-xs font-semibold cursor-pointer"
+                    >
+                      <UserCircle2 className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{currentUser.fullName} · {t.userAuth.myAccountBtn}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileNavOpen(false);
+                        handleUserLogout();
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>{t.userAuth.logoutBtn}</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      setAuthModalOpen(true);
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>{t.userAuth.loginSignupBtn}</span>
+                  </button>
+                )}
+              </div>
+            )}
           </nav>
         )}
       </header>
@@ -975,7 +1140,7 @@ export default function App() {
           <HomeView
             siteData={siteData}
             vipPassActive={vipPassActive}
-            isAccessUnlocked={isCalendarUnlocked}
+            isAccessUnlocked={isPaidDesignsUnlocked}
             onNavigate={navigateSection}
             onAddToCart={handleAddToCart}
             onDownloadFree={handleDownloadFreeDesign}
@@ -987,7 +1152,7 @@ export default function App() {
           <DesignStoreView
             siteData={siteData}
             vipPassActive={vipPassActive}
-            isAccessUnlocked={isCalendarUnlocked}
+            isAccessUnlocked={isPaidDesignsUnlocked}
             cartItemIds={cartItemIds}
             onAddToCart={handleAddToCart}
             onDownloadFree={handleDownloadFreeDesign}
@@ -1018,10 +1183,14 @@ export default function App() {
         {!showOwnerLogin && siteSection === 'owner' && ownerAuthenticated && (
           <OwnerPanelView
             siteData={siteData}
+            users={registeredUsers}
             vipPassActive={vipPassActive}
             isOwner={ownerAuthenticated}
             isCalendarUnlockedOnDevice={isCalendarUnlocked}
             onUpdateSiteData={updateSiteData}
+            onToggleUserCalendarAccess={handleToggleUserCalendarAccess}
+            onToggleUserPaidDesignsAccess={handleToggleUserPaidDesignsAccess}
+            onDeleteUser={handleDeleteUser}
             onToggleVipPass={setVipPassActive}
             onUnlockCalendarOnDevice={handleUnlockCalendar}
             onLockCalendarOnDevice={handleTestLockScreen}
@@ -1068,6 +1237,7 @@ export default function App() {
               }
               handleGoHome();
             }}
+            onOpenAuth={currentUser ? () => setAccountModalOpen(true) : () => setAuthModalOpen(true)}
           />
         )}
 
@@ -1876,6 +2046,40 @@ export default function App() {
           showToast(`Unlocked & downloaded "${unlockedDesign.titleEn}".`);
         }}
         onAddToCart={handleAddToCart}
+        onOpenAuth={currentUser ? () => setAccountModalOpen(true) : () => setAuthModalOpen(true)}
+      />
+
+      <UserAuthModal
+        isOpen={authModalOpen}
+        users={registeredUsers}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthSuccess={(user, nextUsers, mode) => {
+          setRegisteredUsers(nextUsers);
+          setCurrentUserId(user.id);
+          setAuthModalOpen(false);
+          setAccountModalOpen(true);
+          showToast(
+            interpolate(
+              mode === 'signup' ? t.userAuth.toastSignedUp : t.userAuth.toastLoggedIn,
+              { name: user.fullName }
+            )
+          );
+        }}
+      />
+
+      <MyAccountModal
+        isOpen={accountModalOpen}
+        user={currentUser}
+        siteData={siteData}
+        activeAccessCode={unlockedCalendarCode}
+        isCalendarUnlocked={isCalendarUnlocked}
+        isPaidDesignsUnlocked={isPaidDesignsUnlocked}
+        onClose={() => setAccountModalOpen(false)}
+        onApplyAccessCode={(code) => {
+          handleUnlockCalendar(code);
+          showToast(t.userAuth.codeAppliedToast);
+        }}
+        onLogout={handleUserLogout}
       />
 
       {showFloatingHome && (

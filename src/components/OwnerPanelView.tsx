@@ -14,6 +14,7 @@ import {
 import {
   CourseItem,
   PricingMode,
+  RegisteredUserAccount,
   SiteData,
   WebsiteCustomizationOption,
 } from '../types/site';
@@ -24,14 +25,19 @@ import {
 import { OwnerCalendarAccessTab } from './OwnerCalendarAccessTab';
 import { OwnerDesignsTab } from './OwnerDesignsTab';
 import { OwnerBannersTab } from './OwnerBannersTab';
+import { OwnerUsersTab } from './OwnerUsersTab';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface OwnerPanelViewProps {
   siteData: SiteData;
+  users?: RegisteredUserAccount[];
   vipPassActive: boolean;
   isOwner?: boolean;
   isCalendarUnlockedOnDevice: boolean;
   onUpdateSiteData: (next: SiteData) => boolean;
+  onToggleUserCalendarAccess?: (userId: string, nextValue: boolean) => void;
+  onToggleUserPaidDesignsAccess?: (userId: string, nextValue: boolean) => void;
+  onDeleteUser?: (userId: string) => void;
   onToggleVipPass: (active: boolean) => void;
   onUnlockCalendarOnDevice: (code: string, siteDataOverride?: SiteData) => void;
   onLockCalendarOnDevice: () => void;
@@ -40,14 +46,18 @@ interface OwnerPanelViewProps {
   onToast: (msg: string) => void;
 }
 
-type OwnerTab = 'license' | 'banners' | 'designs' | 'website' | 'courses' | 'profile';
+type OwnerTab = 'license' | 'users' | 'banners' | 'designs' | 'website' | 'courses' | 'profile';
 
 export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
   siteData,
+  users = [],
   vipPassActive,
   isOwner = false,
   isCalendarUnlockedOnDevice,
   onUpdateSiteData,
+  onToggleUserCalendarAccess,
+  onToggleUserPaidDesignsAccess,
+  onDeleteUser,
   onToggleVipPass,
   onUnlockCalendarOnDevice,
   onLockCalendarOnDevice,
@@ -362,6 +372,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
               id: 'license',
               label: `${t.ownerPanel.tabLicense} (${siteData.calendarAccess.licenseKeys.filter((k) => k.active).length})`,
             },
+            {
+              id: 'users',
+              label: `${t.userAuth.ownerTabUsers} (${users.length})`,
+            },
             { id: 'banners', label: t.banners.tabBanners },
             { id: 'designs', label: `${t.ownerPanel.tabDesigns} (${siteData.designs.length})` },
             { id: 'website', label: t.ownerPanel.tabWebsite },
@@ -392,6 +406,18 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           onUpdateSiteData={onUpdateSiteData}
           onUnlockOnThisDevice={onUnlockCalendarOnDevice}
           onLockOnThisDevice={onLockCalendarOnDevice}
+          onToast={onToast}
+        />
+      )}
+
+      {/* TAB: REGISTERED USERS & OWNER APPROVAL */}
+      {tab === 'users' && (
+        <OwnerUsersTab
+          users={users}
+          isOwner={isOwner}
+          onToggleCalendarAccess={(id, next) => onToggleUserCalendarAccess?.(id, next)}
+          onTogglePaidDesignsAccess={(id, next) => onToggleUserPaidDesignsAccess?.(id, next)}
+          onDeleteUser={(id) => onDeleteUser?.(id)}
           onToast={onToast}
         />
       )}

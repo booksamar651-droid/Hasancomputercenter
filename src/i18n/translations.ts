@@ -541,6 +541,67 @@ export interface TranslationPack {
     cdrLockedBtn: string;
     unlockedBadge: string;
   };
+  userAuth: {
+    loginSignupBtn: string;
+    myAccountBtn: string;
+    logoutBtn: string;
+    modalLoginTitle: string;
+    modalSignupTitle: string;
+    tabLogin: string;
+    tabSignup: string;
+    fullNameLabel: string;
+    fullNamePlaceholder: string;
+    contactLabel: string;
+    contactPlaceholder: string;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    loginSubmitBtn: string;
+    signupSubmitBtn: string;
+    switchToSignup: string;
+    switchToLogin: string;
+    pendingApprovalNotice: string;
+    errNameRequired: string;
+    errInvalidContact: string;
+    errPasswordShort: string;
+    errDuplicateContact: string;
+    errUserNotFound: string;
+    errWrongPassword: string;
+    errStorageFailed: string;
+    errCryptoUnavailable: string;
+    accountTitle: string;
+    memberSince: string;
+    accessStatusTitle: string;
+    calendarAccessLabel: string;
+    paidDesignsAccessLabel: string;
+    statusApproved: string;
+    statusLocked: string;
+    accessCodeLabel: string;
+    applyCodeBtn: string;
+    requestWhatsAppBtn: string; // uses {phone}
+    activeCodeBadge: string; // uses {code}
+    codeAppliedToast: string;
+    loginPromptLink: string;
+    ownerTabUsers: string;
+    ownerUsersTitle: string;
+    ownerUsersDesc: string;
+    ownerUsersSearchPh: string;
+    ownerUsersEmpty: string;
+    ownerUsersEmptyMatch: string;
+    ownerColUser: string;
+    ownerColJoined: string;
+    ownerColCalendar: string;
+    ownerColDesigns: string;
+    ownerColAction: string;
+    ownerDeleteUserBtn: string;
+    ownerDeleteConfirm: string; // uses {name}
+    ownerCalendarToggleToast: string; // uses {name}, {status}
+    ownerDesignsToggleToast: string; // uses {name}, {status}
+    ownerUserDeletedToast: string; // uses {name}
+    ownerUsersLocalNote: string;
+    toastSignedUp: string; // uses {name}
+    toastLoggedIn: string; // uses {name}
+    toastLoggedOut: string;
+  };
   uiExtra: {
     // App toasts
     toastOwnerUnlocked: string;
@@ -1169,6 +1230,67 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       downloadUnlockedBtn: 'Download / CDR',
       cdrLockedBtn: 'Download / CDR',
       unlockedBadge: 'Unlocked (Access Code)',
+    },
+    userAuth: {
+      loginSignupBtn: 'Login / Sign Up',
+      myAccountBtn: 'My Account',
+      logoutBtn: 'Logout',
+      modalLoginTitle: 'Account Login',
+      modalSignupTitle: 'Create Your Account',
+      tabLogin: 'Login',
+      tabSignup: 'Sign Up',
+      fullNameLabel: 'Full Name',
+      fullNamePlaceholder: 'Enter your full name',
+      contactLabel: 'Phone Number or Email',
+      contactPlaceholder: 'e.g. 9876543210 or name@email.com',
+      passwordLabel: 'Password',
+      passwordPlaceholder: 'Minimum 6 characters',
+      loginSubmitBtn: 'Login',
+      signupSubmitBtn: 'Sign Up',
+      switchToSignup: 'New here? Create an account',
+      switchToLogin: 'Already have an account? Login',
+      pendingApprovalNotice: 'Calendar and Paid Designs (CDR) stay locked until the Owner approves your account or you enter an active Access Code.',
+      errNameRequired: 'Please enter your full name (at least 2 characters).',
+      errInvalidContact: 'Please enter a valid mobile number or email address.',
+      errPasswordShort: 'Password must be at least 6 characters long.',
+      errDuplicateContact: 'An account with this phone or email already exists. Please log in.',
+      errUserNotFound: 'No account found with this phone or email.',
+      errWrongPassword: 'Incorrect password. Please try again.',
+      errStorageFailed: 'Unable to save account data in this browser.',
+      errCryptoUnavailable: 'Secure password hashing is unavailable in this browser.',
+      accountTitle: 'My Account',
+      memberSince: 'Joined',
+      accessStatusTitle: 'Your Access Status',
+      calendarAccessLabel: 'Calendar Studio Access',
+      paidDesignsAccessLabel: 'Paid Designs & CDR Access',
+      statusApproved: 'ON (Unlocked)',
+      statusLocked: 'OFF (Locked)',
+      accessCodeLabel: 'Enter Access Code',
+      applyCodeBtn: 'Activate Code',
+      requestWhatsAppBtn: 'Request Access on WhatsApp ({phone})',
+      activeCodeBadge: 'Active Code: {code}',
+      codeAppliedToast: 'Access Code activated! Calendar & Paid Designs unlocked.',
+      loginPromptLink: 'Have an account? Login / Sign Up',
+      ownerTabUsers: 'Registered Users',
+      ownerUsersTitle: 'Registered Users & Approval',
+      ownerUsersDesc: 'Approve or revoke Calendar Studio and Paid Designs (CDR) access individually for each registered user.',
+      ownerUsersSearchPh: 'Search by name, phone, or email...',
+      ownerUsersEmpty: 'No registered users yet.',
+      ownerUsersEmptyMatch: 'No users match your search.',
+      ownerColUser: 'User Details',
+      ownerColJoined: 'Joined Date',
+      ownerColCalendar: 'Calendar Access',
+      ownerColDesigns: 'Paid Designs Access',
+      ownerColAction: 'Action',
+      ownerDeleteUserBtn: 'Delete User',
+      ownerDeleteConfirm: 'Delete account for "{name}"?',
+      ownerCalendarToggleToast: 'Calendar Access for {name}: {status}',
+      ownerDesignsToggleToast: 'Paid Designs Access for {name}: {status}',
+      ownerUserDeletedToast: 'Deleted user "{name}".',
+      ownerUsersLocalNote: 'User accounts and approvals are stored in this browser (localStorage). Passwords are stored securely as salted hashes.',
+      toastSignedUp: 'Account created! Welcome, {name}.',
+      toastLoggedIn: 'Welcome back, {name}!',
+      toastLoggedOut: 'Logged out successfully.',
     },
     uiExtra: {
       toastOwnerUnlocked: 'Owner Panel unlocked successfully!',
@@ -1799,6 +1921,67 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       cdrLockedBtn: 'ডাউনলোড / CDR',
       unlockedBadge: 'আনলকড (Access Code)',
     },
+    userAuth: {
+      loginSignupBtn: 'Login / Sign Up',
+      myAccountBtn: 'My Account',
+      logoutBtn: 'Logout',
+      modalLoginTitle: 'অ্যাকাউন্ট লগইন',
+      modalSignupTitle: 'নতুন অ্যাকাউন্ট তৈরি করুন',
+      tabLogin: 'Login',
+      tabSignup: 'Sign Up',
+      fullNameLabel: 'পুরো নাম (Full Name)',
+      fullNamePlaceholder: 'আপনার পুরো নাম লিখুন',
+      contactLabel: 'মোবাইল নম্বর বা ইমেইল (Phone / Email)',
+      contactPlaceholder: 'যেমন: 9876543210 বা name@email.com',
+      passwordLabel: 'পাসওয়ার্ড (Password)',
+      passwordPlaceholder: 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড',
+      loginSubmitBtn: 'লগইন করুন',
+      signupSubmitBtn: 'অ্যাকাউন্ট খুলুন',
+      switchToSignup: 'নতুন ইউজার? এখানে Sign Up করুন',
+      switchToLogin: 'আগে থেকেই অ্যাকাউন্ট আছে? Login করুন',
+      pendingApprovalNotice: 'অ্যাকাউন্ট খোলার পরেও Calendar বা Paid Designs (CDR) অটোমেটিক খুলবে না—মালিক অ্যাপ্রুভ (ON) করলে অথবা Active Access Code দিলে আনলক হবে।',
+      errNameRequired: 'অনুগ্রহ করে আপনার পুরো নাম লিখুন (কমপক্ষে ২ অক্ষর)।',
+      errInvalidContact: 'সঠিক মোবাইল নম্বর বা ইমেইল অ্যাড্রেস দিন।',
+      errPasswordShort: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+      errDuplicateContact: 'এই ফোন বা ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন করুন।',
+      errUserNotFound: 'এই ফোন বা ইমেইল দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি।',
+      errWrongPassword: 'পাসওয়ার্ডটি সঠিক নয়। আবার চেষ্টা করুন।',
+      errStorageFailed: 'এই ব্রাউজারে অ্যাকাউন্ট তথ্য সেভ করা যায়নি।',
+      errCryptoUnavailable: 'এই ব্রাউজারে নিরাপদ পাসওয়ার্ড প্রসেসিং চালু নেই।',
+      accountTitle: 'My Account (আমার অ্যাকাউন্ট)',
+      memberSince: 'অ্যাকাউন্ট খোলার তারিখ',
+      accessStatusTitle: 'আপনার অ্যাক্সেস স্ট্যাটাস',
+      calendarAccessLabel: 'Calendar Access',
+      paidDesignsAccessLabel: 'Paid Designs & CDR Access',
+      statusApproved: 'চালু (ON)',
+      statusLocked: 'বন্ধ (OFF)',
+      accessCodeLabel: 'Enter Access Code',
+      applyCodeBtn: 'কোড চালু করুন',
+      requestWhatsAppBtn: 'Request Access on WhatsApp ({phone})',
+      activeCodeBadge: 'চালু কোড: {code}',
+      codeAppliedToast: 'Access Code চালু হয়েছে! Calendar ও Paid Designs আনলক হয়েছে।',
+      loginPromptLink: 'অ্যাকাউন্ট আছে? Login / Sign Up করুন',
+      ownerTabUsers: 'Registered Users',
+      ownerUsersTitle: 'রেজিস্টার্ড ইউজারদের তালিকা ও অ্যাপ্রুভাল',
+      ownerUsersDesc: 'প্রতিটি ইউজারের জন্য আলাদাভাবে Calendar Access ও Paid Designs (CDR) Access চালু (ON) বা বন্ধ (OFF) করুন।',
+      ownerUsersSearchPh: 'নাম, ফোন বা ইমেইল দিয়ে খুঁজুন...',
+      ownerUsersEmpty: 'এখনো কোনো ইউজার রেজিস্টার করেনি।',
+      ownerUsersEmptyMatch: 'খোঁজার সাথে কোনো ইউজার মেলেনি।',
+      ownerColUser: 'ইউজার ও যোগাযোগ',
+      ownerColJoined: 'যোগদানের তারিখ',
+      ownerColCalendar: 'Calendar Access',
+      ownerColDesigns: 'Paid Designs Access',
+      ownerColAction: 'অ্যাকশন',
+      ownerDeleteUserBtn: 'Delete User',
+      ownerDeleteConfirm: '"{name}"-এর অ্যাকাউন্টটি কি ডিলিট করতে চান?',
+      ownerCalendarToggleToast: '{name}-এর Calendar Access: {status}',
+      ownerDesignsToggleToast: '{name}-এর Paid Designs Access: {status}',
+      ownerUserDeletedToast: '"{name}" ইউজারটি ডিলিট করা হয়েছে।',
+      ownerUsersLocalNote: 'নোট: ইউজার অ্যাকাউন্ট ও অ্যাপ্রুভাল এই ব্রাউজারে (localStorage) সংরক্ষিত থাকে। পাসওয়ার্ড নিরাপদ হ্যাশ আকারে রাখা হয়।',
+      toastSignedUp: 'অ্যাকাউন্ট তৈরি হয়েছে! স্বাগতম, {name}।',
+      toastLoggedIn: 'লগইন সফল হয়েছে! স্বাগতম, {name}।',
+      toastLoggedOut: 'সফলভাবে লগআউট হয়েছেন।',
+    },
     uiExtra: {
       toastOwnerUnlocked: 'Owner Panel সফলভাবে আনলক হয়েছে!',
       toastOwnerLoggedOut: 'Owner Panel লক ও লগআউট করা হয়েছে।',
@@ -2424,6 +2607,67 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       cdrLockedBtn: 'ڈاؤن لوڈ / CDR',
       unlockedBadge: 'ان لاک شدہ (Access Code)',
     },
+    userAuth: {
+      loginSignupBtn: 'لاگ ان / سائن اپ',
+      myAccountBtn: 'میرا اکاؤنٹ',
+      logoutBtn: 'لاگ آؤٹ',
+      modalLoginTitle: 'اکاؤنٹ لاگ ان',
+      modalSignupTitle: 'نیا اکاؤنٹ بنائیں',
+      tabLogin: 'لاگ ان',
+      tabSignup: 'سائن اپ',
+      fullNameLabel: 'پورا نام',
+      fullNamePlaceholder: 'اپنا پورا نام درج کریں',
+      contactLabel: 'موبائل نمبر یا ای میل',
+      contactPlaceholder: 'مثلاً 9876543210 یا name@email.com',
+      passwordLabel: 'پاس ورڈ',
+      passwordPlaceholder: 'کم از کم 6 حروف',
+      loginSubmitBtn: 'لاگ ان کریں',
+      signupSubmitBtn: 'سائن اپ کریں',
+      switchToSignup: 'نئے صارف ہیں؟ اکاؤنٹ بنائیں',
+      switchToLogin: 'پہلے سے اکاؤنٹ ہے؟ لاگ ان کریں',
+      pendingApprovalNotice: 'اکاؤنٹ بنانے کے بعد بھی کیلنڈر اور پیڈ ڈیزائنز (CDR) مقفل رہیں گے جب تک مالک منظوری (ON) نہ دے یا آپ ایکٹیو Access Code درج نہ کریں۔',
+      errNameRequired: 'براہ کرم اپنا پورا نام درج کریں (کم از کم 2 حروف)۔',
+      errInvalidContact: 'براہ کرم درست موبائل نمبر یا ای میل درج کریں۔',
+      errPasswordShort: 'پاس ورڈ کم از کم 6 حروف کا ہونا چاہیے۔',
+      errDuplicateContact: 'اس فون یا ای میل سے پہلے ہی اکاؤنٹ موجود ہے۔ لاگ ان کریں۔',
+      errUserNotFound: 'اس فون یا ای میل سے کوئی اکاؤنٹ نہیں ملا۔',
+      errWrongPassword: 'پاس ورڈ غلط ہے۔ دوبارہ کوشش کریں۔',
+      errStorageFailed: 'اس براؤزر میں اکاؤنٹ محفوظ نہیں ہو سکا۔',
+      errCryptoUnavailable: 'اس براؤزر میں محفوظ پاس ورڈ سروس دستیاب نہیں۔',
+      accountTitle: 'میرا اکاؤنٹ',
+      memberSince: 'شمولیت کی تاریخ',
+      accessStatusTitle: 'آپ کی رسائی کی حیثیت',
+      calendarAccessLabel: 'کیلنڈر رسائی',
+      paidDesignsAccessLabel: 'پیڈ ڈیزائنز اور CDR رسائی',
+      statusApproved: 'آن (کھلا ہوا)',
+      statusLocked: 'آف (مقفل)',
+      accessCodeLabel: 'Access Code درج کریں',
+      applyCodeBtn: 'کوڈ فعال کریں',
+      requestWhatsAppBtn: 'واٹس ایپ پر رسائی مانگیں ({phone})',
+      activeCodeBadge: 'فعال کوڈ: {code}',
+      codeAppliedToast: 'Access Code فعال ہو گیا! کیلنڈر اور پیڈ ڈیزائنز ان لاک ہو گئے۔',
+      loginPromptLink: 'اکاؤنٹ ہے؟ لاگ ان / سائن اپ کریں',
+      ownerTabUsers: 'رجسٹرڈ صارفین',
+      ownerUsersTitle: 'رجسٹرڈ صارفین اور منظوری',
+      ownerUsersDesc: 'ہر رجسٹرڈ صارف کے لیے کیلنڈر اور پیڈ ڈیزائنز (CDR) کی رسائی الگ الگ آن یا آف کریں۔',
+      ownerUsersSearchPh: 'نام، فون یا ای میل سے تلاش کریں...',
+      ownerUsersEmpty: 'ابھی تک کوئی صارف رجسٹر نہیں ہوا۔',
+      ownerUsersEmptyMatch: 'تلاش سے کوئی صارف نہیں ملا۔',
+      ownerColUser: 'صارف اور رابطہ',
+      ownerColJoined: 'تاریخ شمولیت',
+      ownerColCalendar: 'کیلنڈر رسائی',
+      ownerColDesigns: 'پیڈ ڈیزائنز رسائی',
+      ownerColAction: 'کارروائی',
+      ownerDeleteUserBtn: 'صارف حذف کریں',
+      ownerDeleteConfirm: 'کیا "{name}" کا اکاؤنٹ حذف کرنا چاہتے ہیں؟',
+      ownerCalendarToggleToast: '{name} کی کیلنڈر رسائی: {status}',
+      ownerDesignsToggleToast: '{name} کی پیڈ ڈیزائنز رسائی: {status}',
+      ownerUserDeletedToast: 'صارف "{name}" کو حذف کر دیا گیا۔',
+      ownerUsersLocalNote: 'نوٹ: صارف اکاؤنٹس اور منظوریاں اس براؤزر (localStorage) میں محفوظ رہتی ہیں۔ پاس ورڈ محفوظ ہیش کی صورت میں رکھے جاتے ہیں۔',
+      toastSignedUp: 'اکاؤنٹ بن گیا! خوش آمدید، {name}۔',
+      toastLoggedIn: 'دوبارہ خوش آمدید، {name}!',
+      toastLoggedOut: 'کامیابی سے لاگ آؤٹ ہو گئے۔',
+    },
     uiExtra: {
       toastOwnerUnlocked: 'اونر پینل کامیابی سے کھل گیا!',
       toastOwnerLoggedOut: 'اونر پینل لاک اور لاگ آؤٹ کر دیا گیا۔',
@@ -3046,6 +3290,67 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       downloadUnlockedBtn: 'تنزيل / CDR',
       cdrLockedBtn: 'تنزيل / CDR',
       unlockedBadge: 'مفتوح (Access Code)',
+    },
+    userAuth: {
+      loginSignupBtn: 'تسجيل الدخول / حساب جديد',
+      myAccountBtn: 'حسابي',
+      logoutBtn: 'تسجيل الخروج',
+      modalLoginTitle: 'تسجيل الدخول للحساب',
+      modalSignupTitle: 'إنشاء حساب جديد',
+      tabLogin: 'دخول',
+      tabSignup: 'تسجيل',
+      fullNameLabel: 'الاسم الكامل',
+      fullNamePlaceholder: 'أدخل اسمك الكامل',
+      contactLabel: 'رقم الهاتف أو البريد الإلكتروني',
+      contactPlaceholder: 'مثال: 9876543210 أو name@email.com',
+      passwordLabel: 'كلمة المرور',
+      passwordPlaceholder: '6 أحرف على الأقل',
+      loginSubmitBtn: 'تسجيل الدخول',
+      signupSubmitBtn: 'إنشاء الحساب',
+      switchToSignup: 'مستخدم جديد؟ أنشئ حساباً',
+      switchToLogin: 'لديك حساب بالفعل؟ سجل الدخول',
+      pendingApprovalNotice: 'يبقى التقويم والتصاميم المدفوعة (CDR) مقفلة بعد التسجيل حتى يوافق المالك (ON) أو تدخل رمز وصول نشطاً.',
+      errNameRequired: 'يرجى إدخال اسمك الكامل (حرفان على الأقل).',
+      errInvalidContact: 'يرجى إدخال رقم هاتف أو بريد إلكتروني صحيح.',
+      errPasswordShort: 'يجب أن تكون كلمة المرور 6 أحرف على الأقل.',
+      errDuplicateContact: 'يوجد حساب مسجل بهذا الهاتف أو البريد. يرجى تسجيل الدخول.',
+      errUserNotFound: 'لم يتم العثور على حساب بهذا الهاتف أو البريد.',
+      errWrongPassword: 'كلمة المرور غير صحيحة. حاول مرة أخرى.',
+      errStorageFailed: 'تعذر حفظ بيانات الحساب في هذا المتصفح.',
+      errCryptoUnavailable: 'تشفير كلمة المرور غير متاح في هذا المتصفح.',
+      accountTitle: 'حسابي',
+      memberSince: 'تاريخ الانضمام',
+      accessStatusTitle: 'حالة الوصول الخاصة بك',
+      calendarAccessLabel: 'الوصول إلى التقويم',
+      paidDesignsAccessLabel: 'الوصول إلى التصاميم المدفوعة و CDR',
+      statusApproved: 'مفعّل (ON)',
+      statusLocked: 'مغلق (OFF)',
+      accessCodeLabel: 'أدخل رمز الوصول (Access Code)',
+      applyCodeBtn: 'تفعيل الرمز',
+      requestWhatsAppBtn: 'طلب الوصول عبر واتساب ({phone})',
+      activeCodeBadge: 'الرمز النشط: {code}',
+      codeAppliedToast: 'تم تفعيل رمز الوصول! تم فتح التقويم والتصاميم المدفوعة.',
+      loginPromptLink: 'لديك حساب؟ تسجيل الدخول / حساب جديد',
+      ownerTabUsers: 'المستخدمون المسجلون',
+      ownerUsersTitle: 'إدارة المستخدمين المسجلين والموافقات',
+      ownerUsersDesc: 'تحكم بشكل مستقل في تفعيل أو إيقاف الوصول إلى التقويم والتصاميم المدفوعة (CDR) لكل مستخدم.',
+      ownerUsersSearchPh: 'ابحث بالاسم أو الهاتف أو البريد...',
+      ownerUsersEmpty: 'لا يوجد مستخدمون مسجلون بعد.',
+      ownerUsersEmptyMatch: 'لا يوجد مستخدمون يطابقون البحث.',
+      ownerColUser: 'المستخدم والتواصل',
+      ownerColJoined: 'تاريخ التسجيل',
+      ownerColCalendar: 'وصول التقويم',
+      ownerColDesigns: 'وصول التصاميم المدفوعة',
+      ownerColAction: 'إجراء',
+      ownerDeleteUserBtn: 'حذف المستخدم',
+      ownerDeleteConfirm: 'هل تريد حذف حساب "{name}"؟',
+      ownerCalendarToggleToast: 'وصول التقويم للمستخدم {name}: {status}',
+      ownerDesignsToggleToast: 'وصول التصاميم للمستخدم {name}: {status}',
+      ownerUserDeletedToast: 'تم حذف المستخدم "{name}".',
+      ownerUsersLocalNote: 'ملاحظة: تُحفظ حسابات المستخدمين والموافقات في هذا المتصفح (localStorage). وتُخزن كلمات المرور كرموز تجزئة مشفرة.',
+      toastSignedUp: 'تم إنشاء الحساب! أهلاً بك، {name}.',
+      toastLoggedIn: 'أهلاً بعودتك، {name}!',
+      toastLoggedOut: 'تم تسجيل الخروج بنجاح.',
     },
     uiExtra: {
       toastOwnerUnlocked: 'تم فتح لوحة المالك بنجاح!',

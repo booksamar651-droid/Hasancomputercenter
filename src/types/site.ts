@@ -162,3 +162,17 @@ export interface SiteData {
   calendarAccess: CalendarAccessConfig;
   banners?: BannersConfig;
 }
+
+export interface RegisteredUserAccount {
+  id: string;
+  fullName: string;
+  contact: string; // Raw phone or email entered by user
+  normalizedContact: string; // Lowercase email or digits-only phone for uniqueness
+  contactType: 'email' | 'phone';
+  passwordSalt: string; // Hex salt
+  passwordHash: string; // PBKDF2-SHA256 hex digest (never plaintext)
+  calendarAccess: boolean; // Approved by Owner (default false)
+  paidDesignsAccess: boolean; // Approved by Owner (default false)
+  createdAt: string; // ISO date string
+}
+

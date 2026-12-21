@@ -23,6 +23,7 @@ interface PaidDesignAccessModalProps {
   onClose: () => void;
   onUnlockWithCode: (code: string, design: DesignItem) => void;
   onAddToCart: (design: DesignItem) => void;
+  onOpenAuth?: () => void;
 }
 
 export const PaidDesignAccessModal: React.FC<PaidDesignAccessModalProps> = ({
@@ -31,6 +32,7 @@ export const PaidDesignAccessModal: React.FC<PaidDesignAccessModalProps> = ({
   onClose,
   onUnlockWithCode,
   onAddToCart,
+  onOpenAuth,
 }) => {
   const { t, lang } = useLanguage();
   const pg = t.paidDesignGate;
@@ -225,6 +227,21 @@ export const PaidDesignAccessModal: React.FC<PaidDesignAccessModalProps> = ({
               </div>
             )}
           </form>
+
+          {onOpenAuth && (
+            <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAuth();
+                }}
+                className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+              >
+                {t.userAuth.loginPromptLink}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

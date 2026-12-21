@@ -25,6 +25,7 @@ interface CalendarAccessGateProps {
   onClearSuspended?: () => void;
   onStartDemo?: () => void;
   onResetHome?: () => void;
+  onOpenAuth?: () => void;
 }
 
 export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
@@ -35,6 +36,7 @@ export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
   onClearSuspended,
   onStartDemo,
   onResetHome,
+  onOpenAuth,
 }) => {
   const { t, lang } = useLanguage();
   const gateBanner = getBannersConfig(siteData).pageBanners.accessGate;
@@ -288,6 +290,18 @@ export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
               <span>{t.accessGate.savedNote}</span>
             </div>
+
+            {onOpenAuth && (
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={onOpenAuth}
+                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  {t.userAuth.loginPromptLink}
+                </button>
+              </div>
+            )}
 
             {onResetHome && (
               <div className="pt-1 flex justify-center">
