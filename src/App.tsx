@@ -101,6 +101,7 @@ import { EventFormModal } from './components/EventFormModal';
 import { ExportModal } from './components/ExportModal';
 import { DesignCustomizationPanel } from './components/DesignCustomizationPanel';
 import { CalendarAccessGate } from './components/CalendarAccessGate';
+import { PaidDesignAccessModal } from './components/PaidDesignAccessModal';
 import { DemoRestrictedModal } from './components/DemoRestrictedModal';
 import { OwnerLoginGate } from './components/OwnerLoginGate';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
@@ -193,6 +194,7 @@ export default function App() {
   );
   const [demoModeActive, setDemoModeActive] = useState<boolean>(() => detectDemoRoute());
   const [demoBlockedAction, setDemoBlockedAction] = useState<string | null>(null);
+  const [lockedDesignPrompt, setLockedDesignPrompt] = useState<DesignItem | null>(null);
   const [cartItemIds, setCartItemIds] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -246,9 +248,9 @@ export default function App() {
   );
 
   const visibleNavItems = useMemo(() => {
-    if (showOwnerLogin || !isSiteUnlocked) return [];
+    if (showOwnerLogin) return [];
     return siteNavItems.filter((item) => item.id !== 'owner' || ownerAuthenticated);
-  }, [showOwnerLogin, isSiteUnlocked, ownerAuthenticated, siteNavItems]);
+  }, [showOwnerLogin, ownerAuthenticated, siteNavItems]);
 
   const demoBuyWhatsAppUrl = useMemo(() => {
     const msg =
@@ -536,16 +538,16 @@ export default function App() {
   };
 
   const showFloatingHome =
-    showOwnerLogin || isDemoMode || (isSiteUnlocked && siteSection !== 'home');
+    showOwnerLogin || isDemoMode || siteSection !== 'home';
 
   const navigateSection = (next: SiteSection) => {
     if (next === 'home') {
       handleGoHome();
       return;
     }
-    if (!isSiteUnlocked && next !== 'calendar' && next !== 'owner') {
-      handleGoHome();
-      return;
+    if (next !== 'calendar') {
+      setDemoModeActive(false);
+      setDemoBlockedAction(null);
     }
     if (next === 'calendar') {
       setSiteData(loadSiteData());
@@ -582,7 +584,18 @@ export default function App() {
     setCartOpen(true);
   };
 
+  const isDesignUnlocked = (design: DesignItem) =>
+    design.pricingMode === 'free' ||
+    isCalendarUnlocked ||
+    (vipPassActive &&
+      (siteData.websitePackage.allDesignsFreeForBuyers ||
+        design.includedInWebsitePass));
+
   const handleDownloadFreeDesign = (design: DesignItem) => {
+    if (!isDesignUnlocked(design)) {
+      setLockedDesignPrompt(design);
+      return;
+    }
     triggerFreeDesignDownload(
       design.titleEn,
       design.titleBn,
@@ -595,7 +608,7 @@ export default function App() {
       design.downloadFileData,
       design.downloadFileName
     );
-    showToast(`Unlocked & downloaded "${design.titleEn}" for FREE.`);
+    showToast(`Unlocked & downloaded "${design.titleEn}".`);
   };
 
   // Calendar Studio Handlers
@@ -850,6 +863,9 @@ export default function App() {
                     {item.id === 'owner' && (
                       <Lock className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                     )}
+                    {item.id === 'calendar' && !isCalendarUnlocked && (
+                      <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    )}
                     <span>{item.label}</span>
                   </span>
                 </button>
@@ -863,7 +879,7 @@ export default function App() {
               onChangeLanguage={(next: AppLanguage) => updateSettings({ language: next })}
             />
 
-            {isSiteUnlocked && !showOwnerLogin && (
+            {!showOwnerLogin && (
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
@@ -930,6 +946,9 @@ export default function App() {
                     {item.id === 'owner' && (
                       <Lock className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                     )}
+                    {item.id === 'calendar' && !isCalendarUnlocked && (
+                      <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    )}
                     <span>{item.label}</span>
                   </span>
                 </button>
@@ -952,11 +971,79 @@ export default function App() {
           />
         )}
 
-        {!showOwnerLogin && !isSiteUnlocked && !isDemoMode && (
+        {!showOwnerLogin && siteSection === 'home' && !isDemoMode && (
+          <HomeView
+            siteData={siteData}
+            vipPassActive={vipPassActive}
+            isAccessUnlocked={isCalendarUnlocked}
+            onNavigate={navigateSection}
+            onAddToCart={handleAddToCart}
+            onDownloadFree={handleDownloadFreeDesign}
+            onRequestPaidAccess={(item) => setLockedDesignPrompt(item)}
+          />
+        )}
+
+        {!showOwnerLogin && siteSection === 'designs' && !isDemoMode && (
+          <DesignStoreView
+            siteData={siteData}
+            vipPassActive={vipPassActive}
+            isAccessUnlocked={isCalendarUnlocked}
+            cartItemIds={cartItemIds}
+            onAddToCart={handleAddToCart}
+            onDownloadFree={handleDownloadFreeDesign}
+            onRequestPaidAccess={(item) => setLockedDesignPrompt(item)}
+            onNavigate={navigateSection}
+          />
+        )}
+
+        {!showOwnerLogin && siteSection === 'website' && !isDemoMode && (
+          <WebsitePackageView
+            siteData={siteData}
+            vipPassActive={vipPassActive}
+            isOwner={ownerAuthenticated}
+            onToggleVipPass={setVipPassActive}
+            onNavigate={navigateSection}
+            onToast={showToast}
+          />
+        )}
+
+        {!showOwnerLogin && siteSection === 'courses' && !isDemoMode && (
+          <CoursesView
+            siteData={siteData}
+            onNavigate={navigateSection}
+            onToast={showToast}
+          />
+        )}
+
+        {!showOwnerLogin && siteSection === 'owner' && ownerAuthenticated && (
+          <OwnerPanelView
+            siteData={siteData}
+            vipPassActive={vipPassActive}
+            isOwner={ownerAuthenticated}
+            isCalendarUnlockedOnDevice={isCalendarUnlocked}
+            onUpdateSiteData={updateSiteData}
+            onToggleVipPass={setVipPassActive}
+            onUnlockCalendarOnDevice={handleUnlockCalendar}
+            onLockCalendarOnDevice={handleTestLockScreen}
+            onGoHome={handleGoHome}
+            onLogoutOwner={handleLogoutOwner}
+            onToast={showToast}
+          />
+        )}
+
+        {!showOwnerLogin && siteSection === 'owner' && !ownerAuthenticated && (
+          <OwnerLoginGate
+            siteData={siteData}
+            onSuccess={handleOwnerLoginSuccess}
+            onBack={() => navigateSection('home')}
+          />
+        )}
+
+        {!showOwnerLogin && siteSection === 'calendar' && !isCalendarUnlocked && !isDemoMode && (
           <CalendarAccessGate
             siteData={siteData}
             suspendedKey={suspendedLicenseKey}
-            fullSiteLock
+            fullSiteLock={false}
             onUnlock={handleUnlockCalendar}
             onClearSuspended={() => {
               handleLockCalendar();
@@ -981,70 +1068,6 @@ export default function App() {
               }
               handleGoHome();
             }}
-          />
-        )}
-
-        {!showOwnerLogin && isSiteUnlocked && siteSection === 'home' && (
-          <HomeView
-            siteData={siteData}
-            vipPassActive={vipPassActive}
-            onNavigate={navigateSection}
-            onAddToCart={handleAddToCart}
-            onDownloadFree={handleDownloadFreeDesign}
-          />
-        )}
-
-        {!showOwnerLogin && isSiteUnlocked && siteSection === 'designs' && (
-          <DesignStoreView
-            siteData={siteData}
-            vipPassActive={vipPassActive}
-            cartItemIds={cartItemIds}
-            onAddToCart={handleAddToCart}
-            onDownloadFree={handleDownloadFreeDesign}
-            onNavigate={navigateSection}
-          />
-        )}
-
-        {!showOwnerLogin && isSiteUnlocked && siteSection === 'website' && (
-          <WebsitePackageView
-            siteData={siteData}
-            vipPassActive={vipPassActive}
-            isOwner={ownerAuthenticated}
-            onToggleVipPass={setVipPassActive}
-            onNavigate={navigateSection}
-            onToast={showToast}
-          />
-        )}
-
-        {!showOwnerLogin && isSiteUnlocked && siteSection === 'courses' && (
-          <CoursesView
-            siteData={siteData}
-            onNavigate={navigateSection}
-            onToast={showToast}
-          />
-        )}
-
-        {!showOwnerLogin && isSiteUnlocked && siteSection === 'owner' && ownerAuthenticated && (
-          <OwnerPanelView
-            siteData={siteData}
-            vipPassActive={vipPassActive}
-            isOwner={ownerAuthenticated}
-            isCalendarUnlockedOnDevice={isCalendarUnlocked}
-            onUpdateSiteData={updateSiteData}
-            onToggleVipPass={setVipPassActive}
-            onUnlockCalendarOnDevice={handleUnlockCalendar}
-            onLockCalendarOnDevice={handleTestLockScreen}
-            onGoHome={handleGoHome}
-            onLogoutOwner={handleLogoutOwner}
-            onToast={showToast}
-          />
-        )}
-
-        {!showOwnerLogin && isSiteUnlocked && siteSection === 'owner' && !ownerAuthenticated && (
-          <OwnerLoginGate
-            siteData={siteData}
-            onSuccess={handleOwnerLoginSuccess}
-            onBack={() => navigateSection('home')}
           />
         )}
 
@@ -1829,6 +1852,30 @@ export default function App() {
           setDemoModeActive(false);
           clearDemoQueryParam();
         }}
+      />
+
+      <PaidDesignAccessModal
+        design={lockedDesignPrompt}
+        siteData={siteData}
+        onClose={() => setLockedDesignPrompt(null)}
+        onUnlockWithCode={(code, unlockedDesign) => {
+          handleUnlockCalendar(code);
+          setLockedDesignPrompt(null);
+          triggerFreeDesignDownload(
+            unlockedDesign.titleEn,
+            unlockedDesign.titleBn,
+            unlockedDesign.formats,
+            unlockedDesign.dimensions,
+            siteData.profile.centerName,
+            siteData.profile.directorName,
+            siteData.profile.phone,
+            unlockedDesign.downloadUrl,
+            unlockedDesign.downloadFileData,
+            unlockedDesign.downloadFileName
+          );
+          showToast(`Unlocked & downloaded "${unlockedDesign.titleEn}".`);
+        }}
+        onAddToCart={handleAddToCart}
       />
 
       {showFloatingHome && (

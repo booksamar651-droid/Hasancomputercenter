@@ -5,6 +5,7 @@ import {
   Crown,
   Download,
   Eye,
+  Lock,
   Search,
   ShoppingBag,
   X,
@@ -22,18 +23,22 @@ import { useLanguage } from '../i18n/LanguageContext';
 interface DesignStoreViewProps {
   siteData: SiteData;
   vipPassActive: boolean;
+  isAccessUnlocked?: boolean;
   cartItemIds: string[];
   onAddToCart: (design: DesignItem) => void;
   onDownloadFree: (design: DesignItem) => void;
+  onRequestPaidAccess?: (design: DesignItem) => void;
   onNavigate: (section: SiteSection) => void;
 }
 
 export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
   siteData,
   vipPassActive,
+  isAccessUnlocked = false,
   cartItemIds,
   onAddToCart,
   onDownloadFree,
+  onRequestPaidAccess,
   onNavigate,
 }) => {
   const { t, lang } = useLanguage();
@@ -45,6 +50,7 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
 
   const isUnlockedFree = (item: DesignItem) =>
     item.pricingMode === 'free' ||
+    isAccessUnlocked ||
     (vipPassActive &&
       (siteData.websitePackage.allDesignsFreeForBuyers ||
         item.includedInWebsitePass));
@@ -64,7 +70,7 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
         item.formats.some((f) => f.toLowerCase().includes(q))
       );
     });
-  }, [siteData.designs, selectedCategory, priceFilter, searchQuery, vipPassActive, siteData.websitePackage.allDesignsFreeForBuyers]);
+  }, [siteData.designs, selectedCategory, priceFilter, searchQuery, vipPassActive, isAccessUnlocked, siteData.websitePackage.allDesignsFreeForBuyers]);
 
   const categories = Object.keys(DESIGN_CATEGORY_META) as DesignCategory[];
 
@@ -306,19 +312,32 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        <span>{t.common.downloadFree}</span>
+                        <span>
+                          {item.pricingMode === 'free'
+                            ? t.common.downloadFree
+                            : t.paidDesignGate.downloadUnlockedBtn}
+                        </span>
                       </button>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => onAddToCart(item)}
+                        onClick={() =>
+                          onRequestPaidAccess
+                            ? onRequestPaidAccess(item)
+                            : onAddToCart(item)
+                        }
                         className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                           inCart
                             ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300'
                             : 'bg-slate-900 dark:bg-slate-100 hover:bg-emerald-700 dark:hover:bg-emerald-500 text-white dark:text-slate-900 dark:hover:text-white'
                         }`}
                       >
-                        {inCart ? (
+                        {onRequestPaidAccess ? (
+                          <>
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>{t.paidDesignGate.cdrLockedBtn}</span>
+                          </>
+                        ) : inCart ? (
                           <>
                             <Check className="w-3.5 h-3.5" />
                             <span>{t.common.inCart}</span>
@@ -428,19 +447,37 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
-                    <span>{t.common.downloadFree}</span>
+                    <span>
+                      {previewItem.pricingMode === 'free'
+                        ? t.common.downloadFree
+                        : t.paidDesignGate.downloadUnlockedBtn}
+                    </span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => {
-                      onAddToCart(previewItem);
+                      const target = previewItem;
                       setPreviewItem(null);
+                      if (onRequestPaidAccess) {
+                        onRequestPaidAccess(target);
+                      } else {
+                        onAddToCart(target);
+                      }
                     }}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold cursor-pointer"
                   >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>{t.common.addToCart}</span>
+                    {onRequestPaidAccess ? (
+                      <>
+                        <Lock className="w-4 h-4" />
+                        <span>{t.paidDesignGate.cdrLockedBtn}</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag className="w-4 h-4" />
+                        <span>{t.common.addToCart}</span>
+                      </>
+                    )}
                   </button>
                 )}
               </div>

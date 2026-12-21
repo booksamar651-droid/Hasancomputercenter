@@ -530,6 +530,17 @@ export interface TranslationPack {
     toastExternalUrlInvalid: string;
     toastTitleRequired: string;
   };
+  paidDesignGate: {
+    modalTitle: string;
+    modalDesc: string;
+    codeInputLabel: string;
+    unlockBtn: string;
+    buyOnWhatsAppBtn: string;
+    addToCartBtn: string;
+    downloadUnlockedBtn: string;
+    cdrLockedBtn: string;
+    unlockedBadge: string;
+  };
   uiExtra: {
     // App toasts
     toastOwnerUnlocked: string;
@@ -1147,6 +1158,17 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       toastImageError: 'Please upload a valid JPG, PNG, or WEBP image.',
       toastExternalUrlInvalid: 'Please enter a valid link starting with https:// or http://',
       toastTitleRequired: 'Please enter a slide title.',
+    },
+    paidDesignGate: {
+      modalTitle: 'Paid Design & CDR File Locked',
+      modalDesc: 'Enter an active Access Code to unlock Calendar & all paid design/CDR downloads, or buy this design directly on WhatsApp.',
+      codeInputLabel: 'Already have an Access Code?',
+      unlockBtn: 'Unlock & Access',
+      buyOnWhatsAppBtn: 'Buy Now on WhatsApp',
+      addToCartBtn: 'Add to Cart',
+      downloadUnlockedBtn: 'Download / CDR',
+      cdrLockedBtn: 'Download / CDR',
+      unlockedBadge: 'Unlocked (Access Code)',
     },
     uiExtra: {
       toastOwnerUnlocked: 'Owner Panel unlocked successfully!',
@@ -1766,6 +1788,17 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       toastExternalUrlInvalid: 'অনুগ্রহ করে https:// বা http:// দিয়ে শুরু হওয়া সঠিক লিংক দিন।',
       toastTitleRequired: 'অনুগ্রহ করে বিজ্ঞাপনের শিরোনাম লিখুন।',
     },
+    paidDesignGate: {
+      modalTitle: 'পেইড ডিজাইন ও CDR ফাইল লক করা আছে',
+      modalDesc: 'ক্যালেন্ডার ও সব পেইড ডিজাইন/CDR ফাইল আনলক করতে একটি Active Access Code দিন অথবা সরাসরি WhatsApp-এ কিনুন।',
+      codeInputLabel: 'আপনার কি Access Code আছে?',
+      unlockBtn: 'আনলক করুন',
+      buyOnWhatsAppBtn: 'Buy Now on WhatsApp',
+      addToCartBtn: 'কার্টে যোগ করুন',
+      downloadUnlockedBtn: 'ডাউনলোড / CDR',
+      cdrLockedBtn: 'ডাউনলোড / CDR',
+      unlockedBadge: 'আনলকড (Access Code)',
+    },
     uiExtra: {
       toastOwnerUnlocked: 'Owner Panel সফলভাবে আনলক হয়েছে!',
       toastOwnerLoggedOut: 'Owner Panel লক ও লগআউট করা হয়েছে।',
@@ -2380,6 +2413,17 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       toastExternalUrlInvalid: 'براہ کرم https:// یا http:// سے شروع ہونے والا درست لنک درج کریں۔',
       toastTitleRequired: 'براہ کرم سلائیڈ کا عنوان درج کریں۔',
     },
+    paidDesignGate: {
+      modalTitle: 'پیڈ ڈیزائن اور CDR فائل مقفل ہے',
+      modalDesc: 'کیلنڈر اور تمام پیڈ ڈیزائن/CDR ڈاؤن لوڈز ان لاک کرنے کے لیے ایکٹیو Access Code درج کریں یا واٹس ایپ پر خریدیں۔',
+      codeInputLabel: 'کیا آپ کے پاس Access Code ہے؟',
+      unlockBtn: 'ان لاک کریں',
+      buyOnWhatsAppBtn: 'واٹس ایپ پر خریدیں',
+      addToCartBtn: 'کارٹ میں شامل کریں',
+      downloadUnlockedBtn: 'ڈاؤن لوڈ / CDR',
+      cdrLockedBtn: 'ڈاؤن لوڈ / CDR',
+      unlockedBadge: 'ان لاک شدہ (Access Code)',
+    },
     uiExtra: {
       toastOwnerUnlocked: 'اونر پینل کامیابی سے کھل گیا!',
       toastOwnerLoggedOut: 'اونر پینل لاک اور لاگ آؤٹ کر دیا گیا۔',
@@ -2991,6 +3035,17 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       toastImageError: 'يرجى رفع صورة صالحة بصيغة JPG أو PNG أو WEBP.',
       toastExternalUrlInvalid: 'يرجى إدخال رابط صالح يبدأ بـ https:// أو http://',
       toastTitleRequired: 'يرجى إدخال عنوان الشريحة.',
+    },
+    paidDesignGate: {
+      modalTitle: 'التصميم المدفوع وملف CDR مقفل',
+      modalDesc: 'أدخل رمز وصول نشط لفتح التقويم وجميع تنزيلات التصاميم وملفات CDR المدفوعة، أو اشترِ التصميم عبر واتساب.',
+      codeInputLabel: 'هل لديك رمز وصول (Access Code)؟',
+      unlockBtn: 'فتح الوصول',
+      buyOnWhatsAppBtn: 'اشترِ الآن عبر واتساب',
+      addToCartBtn: 'أضف إلى السلة',
+      downloadUnlockedBtn: 'تنزيل / CDR',
+      cdrLockedBtn: 'تنزيل / CDR',
+      unlockedBadge: 'مفتوح (Access Code)',
     },
     uiExtra: {
       toastOwnerUnlocked: 'تم فتح لوحة المالك بنجاح!',

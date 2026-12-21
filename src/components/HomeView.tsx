@@ -18,17 +18,21 @@ import { interpolate } from '../i18n/translations';
 interface HomeViewProps {
   siteData: SiteData;
   vipPassActive: boolean;
+  isAccessUnlocked?: boolean;
   onNavigate: (section: SiteSection) => void;
   onAddToCart: (design: DesignItem) => void;
   onDownloadFree: (design: DesignItem) => void;
+  onRequestPaidAccess?: (design: DesignItem) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   siteData,
   vipPassActive,
+  isAccessUnlocked = false,
   onNavigate,
   onAddToCart,
   onDownloadFree,
+  onRequestPaidAccess,
 }) => {
   const { t, lang } = useLanguage();
   const { profile, designs, websitePackage, courses } = siteData;
@@ -37,6 +41,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const isDesignUnlockedFree = (item: DesignItem) =>
     item.pricingMode === 'free' ||
+    isAccessUnlocked ||
     (vipPassActive &&
       (websitePackage.allDesignsFreeForBuyers || item.includedInWebsitePass));
 
@@ -268,16 +273,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        <span>{t.common.downloadFree}</span>
+                        <span>
+                          {item.pricingMode === 'free'
+                            ? t.common.downloadFree
+                            : t.paidDesignGate.downloadUnlockedBtn}
+                        </span>
                       </button>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => onAddToCart(item)}
+                        onClick={() =>
+                          onRequestPaidAccess
+                            ? onRequestPaidAccess(item)
+                            : onAddToCart(item)
+                        }
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 dark:bg-slate-100 hover:bg-emerald-700 dark:hover:bg-emerald-500 text-white dark:text-slate-900 dark:hover:text-white text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
-                        <span>{t.common.addToCart}</span>
+                        <span>
+                          {onRequestPaidAccess
+                            ? t.paidDesignGate.cdrLockedBtn
+                            : t.common.addToCart}
+                        </span>
                       </button>
                     )}
                   </div>
