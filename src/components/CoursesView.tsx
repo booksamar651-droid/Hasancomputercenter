@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { CourseItem, SiteData, SiteSection } from '../types/site';
 import { STUDIO_IMAGES } from '../data/defaultSiteData';
-import { buildWhatsAppUrl } from '../utils/siteStorage';
+import { buildWhatsAppUrl, getBannersConfig } from '../utils/siteStorage';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface CoursesViewProps {
@@ -28,6 +28,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 }) => {
   const { t, lang } = useLanguage();
   const { profile, courses } = siteData;
+  const coursesBanner = getBannersConfig(siteData).pageBanners.courses;
   const [enrollingCourse, setEnrollingCourse] = useState<CourseItem | null>(null);
   const [studentName, setStudentName] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
@@ -91,16 +92,18 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
       {/* Academy Header Banner */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-4">
+        <div
+          className={`${coursesBanner.enabled ? 'lg:col-span-7' : 'lg:col-span-12'} p-6 sm:p-8 flex flex-col justify-center space-y-4`}
+        >
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
             <GraduationCap className="w-4 h-4" />
             <span>{profile.centerName} · {t.nav.courses}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-            {t.store.coursesHeroTitle}
+            {coursesBanner.heading.trim() || t.store.coursesHeroTitle}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            {t.store.coursesHeroDesc}
+            {coursesBanner.subtitle.trim() || t.store.coursesHeroDesc}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
@@ -131,13 +134,24 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-slate-100 dark:bg-slate-950">
-          <img
-            src={STUDIO_IMAGES.computerLab}
-            alt={`${profile.centerName} training classroom`}
-            className="w-full h-full min-h-[220px] object-cover"
-          />
-        </div>
+        {coursesBanner.enabled && (
+          <div className="relative lg:col-span-5 bg-slate-100 dark:bg-slate-950 min-h-[220px]">
+            <img
+              src={coursesBanner.imageUrl || STUDIO_IMAGES.computerLab}
+              alt={`${profile.centerName} training classroom`}
+              className="w-full h-full min-h-[220px] object-cover"
+            />
+            {coursesBanner.overlayOpacity > 0 && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  backgroundColor: `rgba(2, 24, 17, ${Math.min(85, coursesBanner.overlayOpacity) / 100})`,
+                }}
+              />
+            )}
+          </div>
+        )}
       </section>
 
       {/* Detailed Course Cards */}

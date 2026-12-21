@@ -23,6 +23,7 @@ import {
 } from '../data/defaultSiteData';
 import { OwnerCalendarAccessTab } from './OwnerCalendarAccessTab';
 import { OwnerDesignsTab } from './OwnerDesignsTab';
+import { OwnerBannersTab } from './OwnerBannersTab';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface OwnerPanelViewProps {
@@ -39,7 +40,7 @@ interface OwnerPanelViewProps {
   onToast: (msg: string) => void;
 }
 
-type OwnerTab = 'license' | 'designs' | 'website' | 'courses' | 'profile';
+type OwnerTab = 'license' | 'banners' | 'designs' | 'website' | 'courses' | 'profile';
 
 export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
   siteData,
@@ -361,6 +362,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
               id: 'license',
               label: `${t.ownerPanel.tabLicense} (${siteData.calendarAccess.licenseKeys.filter((k) => k.active).length})`,
             },
+            { id: 'banners', label: t.banners.tabBanners },
             { id: 'designs', label: `${t.ownerPanel.tabDesigns} (${siteData.designs.length})` },
             { id: 'website', label: t.ownerPanel.tabWebsite },
             { id: 'courses', label: `${t.ownerPanel.tabCourses} (${siteData.courses.length})` },
@@ -390,6 +392,16 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           onUpdateSiteData={onUpdateSiteData}
           onUnlockOnThisDevice={onUnlockCalendarOnDevice}
           onLockOnThisDevice={onLockCalendarOnDevice}
+          onToast={onToast}
+        />
+      )}
+
+      {/* TAB: ALL BANNERS & AD SLIDER */}
+      {tab === 'banners' && (
+        <OwnerBannersTab
+          siteData={siteData}
+          isOwner={isOwner}
+          onUpdateSiteData={onUpdateSiteData}
           onToast={onToast}
         />
       )}

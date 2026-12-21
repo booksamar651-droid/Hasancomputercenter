@@ -109,10 +109,56 @@ export interface CalendarAccessConfig {
   licenseKeys: CalendarLicenseKey[];
 }
 
+export type BannerKey =
+  | 'homeHero'
+  | 'designs'
+  | 'website'
+  | 'courses'
+  | 'calendar'
+  | 'accessGate';
+
+export type BannerLinkTarget =
+  | 'none'
+  | 'designs'
+  | 'website'
+  | 'courses'
+  | 'calendar'
+  | 'whatsapp'
+  | 'external';
+
+export interface AdSlideItem {
+  id: string;
+  enabled: boolean;
+  imageUrl: string;
+  title: string;
+  subtitle: string;
+  buttonText: string;
+  linkTarget: BannerLinkTarget;
+  linkUrl?: string;
+  overlayOpacity: number; // 0..85
+}
+
+export interface PageBannerConfig {
+  enabled: boolean;
+  imageUrl: string;
+  heading: string;
+  subtitle: string;
+  buttonText: string;
+  overlayOpacity: number; // 0..85
+}
+
+export interface BannersConfig {
+  adSliderEnabled: boolean;
+  adSliderIntervalSec: 3 | 5 | 8;
+  adSlides: AdSlideItem[];
+  pageBanners: Record<BannerKey, PageBannerConfig>;
+}
+
 export interface SiteData {
   profile: CenterProfile;
   designs: DesignItem[];
   websitePackage: WebsitePackageConfig;
   courses: CourseItem[];
   calendarAccess: CalendarAccessConfig;
+  banners?: BannersConfig;
 }

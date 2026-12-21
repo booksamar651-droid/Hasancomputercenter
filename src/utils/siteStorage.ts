@@ -1,5 +1,15 @@
-import { CalendarAccessConfig, CalendarLicenseKey, DesignItem, SiteData } from '../types/site';
-import { DEFAULT_SITE_DATA } from '../data/defaultSiteData';
+import {
+  AdSlideItem,
+  BannerKey,
+  BannerLinkTarget,
+  BannersConfig,
+  CalendarAccessConfig,
+  CalendarLicenseKey,
+  DesignItem,
+  PageBannerConfig,
+  SiteData,
+} from '../types/site';
+import { DEFAULT_BANNERS_CONFIG, DEFAULT_SITE_DATA } from '../data/defaultSiteData';
 import { AppLanguage, TRANSLATIONS } from '../i18n/translations';
 
 export const SITE_DATA_KEY = 'hcc_site_data_v1';
@@ -50,6 +60,106 @@ function sanitizeCalendarAccess(raw: unknown): CalendarAccessConfig {
   };
 }
 
+const VALID_LINK_TARGETS: BannerLinkTarget[] = [
+  'none',
+  'designs',
+  'website',
+  'courses',
+  'calendar',
+  'whatsapp',
+  'external',
+];
+
+const BANNER_KEYS: BannerKey[] = [
+  'homeHero',
+  'designs',
+  'website',
+  'courses',
+  'calendar',
+  'accessGate',
+];
+
+function clampOpacity(val: unknown, fallback: number): number {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(0, Math.min(85, Math.round(n)));
+}
+
+function sanitizeAdSlide(raw: unknown): AdSlideItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const s = raw as Record<string, unknown>;
+  if (typeof s.id !== 'string' || !s.id.trim()) return null;
+  const linkTarget = VALID_LINK_TARGETS.includes(s.linkTarget as BannerLinkTarget)
+    ? (s.linkTarget as BannerLinkTarget)
+    : 'none';
+  return {
+    id: s.id,
+    enabled: s.enabled !== false,
+    imageUrl: typeof s.imageUrl === 'string' && s.imageUrl.trim() ? s.imageUrl.trim() : DEFAULT_BANNERS_CONFIG.adSlides[0].imageUrl,
+    title: typeof s.title === 'string' ? s.title : '',
+    subtitle: typeof s.subtitle === 'string' ? s.subtitle : '',
+    buttonText: typeof s.buttonText === 'string' ? s.buttonText : '',
+    linkTarget,
+    linkUrl: typeof s.linkUrl === 'string' ? s.linkUrl.trim() : undefined,
+    overlayOpacity: clampOpacity(s.overlayOpacity, 55),
+  };
+}
+
+function sanitizePageBanner(raw: unknown, fallback: PageBannerConfig): PageBannerConfig {
+  if (!raw || typeof raw !== 'object') return { ...fallback };
+  const b = raw as Record<string, unknown>;
+  return {
+    enabled: typeof b.enabled === 'boolean' ? b.enabled : fallback.enabled,
+    imageUrl: typeof b.imageUrl === 'string' && b.imageUrl.trim() ? b.imageUrl.trim() : fallback.imageUrl,
+    heading: typeof b.heading === 'string' ? b.heading : fallback.heading,
+    subtitle: typeof b.subtitle === 'string' ? b.subtitle : fallback.subtitle,
+    buttonText: typeof b.buttonText === 'string' ? b.buttonText : fallback.buttonText,
+    overlayOpacity: clampOpacity(b.overlayOpacity, fallback.overlayOpacity),
+  };
+}
+
+export function sanitizeBannersConfig(raw: unknown): BannersConfig {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      adSliderEnabled: DEFAULT_BANNERS_CONFIG.adSliderEnabled,
+      adSliderIntervalSec: DEFAULT_BANNERS_CONFIG.adSliderIntervalSec,
+      adSlides: DEFAULT_BANNERS_CONFIG.adSlides.map((x) => ({ ...x })),
+      pageBanners: BANNER_KEYS.reduce((acc, k) => {
+        acc[k] = { ...DEFAULT_BANNERS_CONFIG.pageBanners[k] };
+        return acc;
+      }, {} as Record<BannerKey, PageBannerConfig>),
+    };
+  }
+  const src = raw as Record<string, unknown>;
+  const interval = Number(src.adSliderIntervalSec);
+  const adSliderIntervalSec: 3 | 5 | 8 =
+    interval === 3 ? 3 : interval === 8 ? 8 : 5;
+  const adSlides = Array.isArray(src.adSlides)
+    ? src.adSlides.map(sanitizeAdSlide).filter((x): x is AdSlideItem => x !== null)
+    : DEFAULT_BANNERS_CONFIG.adSlides.map((x) => ({ ...x }));
+  const rawPages =
+    src.pageBanners && typeof src.pageBanners === 'object'
+      ? (src.pageBanners as Record<string, unknown>)
+      : {};
+  const pageBanners = BANNER_KEYS.reduce((acc, k) => {
+    acc[k] = sanitizePageBanner(rawPages[k], DEFAULT_BANNERS_CONFIG.pageBanners[k]);
+    return acc;
+  }, {} as Record<BannerKey, PageBannerConfig>);
+  return {
+    adSliderEnabled:
+      typeof src.adSliderEnabled === 'boolean'
+        ? src.adSliderEnabled
+        : DEFAULT_BANNERS_CONFIG.adSliderEnabled,
+    adSliderIntervalSec,
+    adSlides,
+    pageBanners,
+  };
+}
+
+export function getBannersConfig(siteData: SiteData): BannersConfig {
+  return sanitizeBannersConfig(siteData.banners);
+}
+
 export function loadSiteData(): SiteData {
   try {
     const raw = localStorage.getItem(SITE_DATA_KEY);
@@ -79,6 +189,7 @@ export function loadSiteData(): SiteData {
           ? parsed.courses
           : DEFAULT_SITE_DATA.courses,
       calendarAccess: sanitizeCalendarAccess(parsed.calendarAccess),
+      banners: sanitizeBannersConfig(parsed.banners),
     };
   } catch {
     return DEFAULT_SITE_DATA;

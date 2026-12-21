@@ -9,7 +9,7 @@ import {
   Sliders,
 } from 'lucide-react';
 import { SiteData, SiteSection } from '../types/site';
-import { buildWhatsAppUrl } from '../utils/siteStorage';
+import { buildWhatsAppUrl, getBannersConfig } from '../utils/siteStorage';
 import { useLanguage } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/translations';
 
@@ -32,6 +32,7 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
 }) => {
   const { t, lang } = useLanguage();
   const { profile, websitePackage, designs } = siteData;
+  const websiteBanner = getBannersConfig(siteData).pageBanners.website;
 
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>(() =>
     websitePackage.customizationOptions
@@ -157,18 +158,35 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
       </div>
 
       {/* Top Hero Card */}
-      <section className="rounded-2xl bg-emerald-950 text-emerald-50 border border-emerald-900 p-6 sm:p-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <section className="relative rounded-2xl overflow-hidden bg-emerald-950 text-emerald-50 border border-emerald-900 p-6 sm:p-10">
+        {websiteBanner.enabled && websiteBanner.imageUrl && (
+          <>
+            <img
+              src={websiteBanner.imageUrl}
+              alt={websiteBanner.heading.trim() || websitePackage.titleEn}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0"
+              style={{
+                backgroundColor: `rgba(2, 44, 34, ${Math.min(85, websiteBanner.overlayOpacity) / 100})`,
+              }}
+            />
+          </>
+        )}
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-7 space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-amber-300">
               <Crown className="w-4 h-4" />
               <span>{t.store.websitePkgHeroEyebrow}</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
-              {lang === 'bn' ? websitePackage.titleBn : websitePackage.titleEn}
+              {websiteBanner.heading.trim() ||
+                (lang === 'bn' ? websitePackage.titleBn : websitePackage.titleEn)}
             </h1>
             <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed">
-              {websitePackage.tagline}
+              {websiteBanner.subtitle.trim() || websitePackage.tagline}
             </p>
 
             <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-emerald-100">

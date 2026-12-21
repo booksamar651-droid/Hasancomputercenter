@@ -468,6 +468,68 @@ export interface TranslationPack {
     toastBrandEmpty: string;
     brandingOwnerOnlyNote: string;
   };
+  banners: {
+    tabBanners: string;
+    sliderTitle: string;
+    sliderSubtitle: string;
+    sliderStatusLabel: string;
+    intervalLabel: string;
+    prevSlide: string;
+    nextSlide: string;
+    goToSlide: string;
+    addNewSlideTitle: string;
+    addSlideBtn: string;
+    slideTitleLabel: string;
+    slideSubtitleLabel: string;
+    slideBtnTextLabel: string;
+    slideLinkTypeLabel: string;
+    slideExternalUrlLabel: string;
+    slideImageLabel: string;
+    overlayOpacityLabel: string;
+    uploadImageBtn: string;
+    imageUrlPlaceholder: string;
+    presetLabel: string;
+    editSlideBtn: string;
+    saveSlideBtn: string;
+    deleteSlideBtn: string;
+    moveUpBtn: string;
+    moveDownBtn: string;
+    noSlidesHint: string;
+    resetSlidesBtn: string;
+    linkNone: string;
+    linkDesigns: string;
+    linkWebsite: string;
+    linkCourses: string;
+    linkCalendar: string;
+    linkWhatsapp: string;
+    linkExternal: string;
+    pageBannersTitle: string;
+    pageBannersSubtitle: string;
+    bannerHomeHero: string;
+    bannerDesigns: string;
+    bannerWebsite: string;
+    bannerCourses: string;
+    bannerCalendar: string;
+    bannerAccessGate: string;
+    headingLabel: string;
+    subtitleLabel: string;
+    buttonTextLabel: string;
+    defaultFallbackHint: string;
+    saveBannerBtn: string;
+    resetBannerBtn: string;
+    visibleBadge: string;
+    hiddenBadge: string;
+    ownerOnlyBannerNote: string;
+    toastSlideAdded: string;
+    toastSlideUpdated: string;
+    toastSlideDeleted: string;
+    toastSlidesReset: string;
+    toastBannerSaved: string;
+    toastBannerReset: string;
+    toastImageError: string;
+    toastExternalUrlInvalid: string;
+    toastTitleRequired: string;
+  };
   uiExtra: {
     // App toasts
     toastOwnerUnlocked: string;
@@ -1023,6 +1085,68 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       toastBrandSaved: 'Website name updated across the entire site!',
       toastBrandEmpty: 'Website name cannot be empty.',
       brandingOwnerOnlyNote: 'Only the logged-in Owner can change the Website Name and branding.',
+    },
+    banners: {
+      tabBanners: 'All Banners & Ad Slider',
+      sliderTitle: 'Home Ad Banner Slider',
+      sliderSubtitle: 'Auto-sliding promotional banner shown at the top of the Home page. Visitors can only view and click.',
+      sliderStatusLabel: 'Ad Slider',
+      intervalLabel: 'Slide Speed',
+      prevSlide: 'Previous slide',
+      nextSlide: 'Next slide',
+      goToSlide: 'Go to slide {num}',
+      addNewSlideTitle: 'Add New Ad Slide',
+      addSlideBtn: 'Add Ad Slide',
+      slideTitleLabel: 'Ad Title',
+      slideSubtitleLabel: 'Ad Subtitle / Offer Details',
+      slideBtnTextLabel: 'Button Text (e.g. View Offer)',
+      slideLinkTypeLabel: 'Button Link Target',
+      slideExternalUrlLabel: 'Custom URL (https://...)',
+      slideImageLabel: 'Slide Image (JPG/PNG/WEBP)',
+      overlayOpacityLabel: 'Overlay Opacity',
+      uploadImageBtn: 'Upload Image',
+      imageUrlPlaceholder: 'https://example.com/banner.jpg',
+      presetLabel: 'Studio Preset',
+      editSlideBtn: 'Edit',
+      saveSlideBtn: 'Save Slide',
+      deleteSlideBtn: 'Delete',
+      moveUpBtn: 'Move Up',
+      moveDownBtn: 'Move Down',
+      noSlidesHint: 'No ad slides yet. Add a slide above or reset to defaults.',
+      resetSlidesBtn: 'Reset Default Slides',
+      linkNone: 'No Link',
+      linkDesigns: 'Designs Store',
+      linkWebsite: 'Buy Website',
+      linkCourses: 'Courses',
+      linkCalendar: 'Calendar Tool',
+      linkWhatsapp: 'WhatsApp Direct',
+      linkExternal: 'Custom External URL',
+      pageBannersTitle: 'All Page Banners (Owner-Only)',
+      pageBannersSubtitle: 'Customize image, heading, subtitle, button text, overlay opacity, and visibility for every page banner.',
+      bannerHomeHero: 'Home Hero Banner',
+      bannerDesigns: 'Designs Store Banner',
+      bannerWebsite: 'Buy Website Banner',
+      bannerCourses: 'Courses Banner',
+      bannerCalendar: 'Calendar Top Banner',
+      bannerAccessGate: 'Lock Screen (Access Gate) Banner',
+      headingLabel: 'Banner Heading',
+      subtitleLabel: 'Banner Subtitle',
+      buttonTextLabel: 'Button Text',
+      defaultFallbackHint: 'Leave text blank to use the default 4-language text automatically.',
+      saveBannerBtn: 'Save Banner',
+      resetBannerBtn: 'Reset to Default Banner',
+      visibleBadge: 'ON (Shown)',
+      hiddenBadge: 'OFF (Hidden)',
+      ownerOnlyBannerNote: 'Only the logged-in Owner can upload, edit, toggle, or delete banners.',
+      toastSlideAdded: 'New ad slide added to Home slider.',
+      toastSlideUpdated: 'Ad slide updated live.',
+      toastSlideDeleted: 'Ad slide deleted.',
+      toastSlidesReset: 'Default ad slides restored.',
+      toastBannerSaved: 'Banner updated live across the site.',
+      toastBannerReset: 'Banner reset to default.',
+      toastImageError: 'Please upload a valid JPG, PNG, or WEBP image.',
+      toastExternalUrlInvalid: 'Please enter a valid link starting with https:// or http://',
+      toastTitleRequired: 'Please enter a slide title.',
     },
     uiExtra: {
       toastOwnerUnlocked: 'Owner Panel unlocked successfully!',
@@ -1580,6 +1704,68 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       toastBrandEmpty: 'ওয়েবসাইটের নাম খালি রাখা যাবে না।',
       brandingOwnerOnlyNote: 'শুধুমাত্র লগইন করা মালিক (Owner) ওয়েবসাইটের নাম ও ব্র্যান্ডিং পরিবর্তন করতে পারবেন।',
     },
+    banners: {
+      tabBanners: 'সব ব্যানার ও অ্যাড স্লাইডার',
+      sliderTitle: 'Home অটো-স্লাইডিং অ্যাড ব্যানার',
+      sliderSubtitle: 'হোম পেজের উপরের দিকে স্বয়ংক্রিয়ভাবে স্লাইড হওয়া বিজ্ঞাপন ব্যানার। ভিজিটররা শুধু দেখতে ও ক্লিক করতে পারবে।',
+      sliderStatusLabel: 'অ্যাড স্লাইডার',
+      intervalLabel: 'স্লাইড স্পিড',
+      prevSlide: 'আগের স্লাইড',
+      nextSlide: 'পরের স্লাইড',
+      goToSlide: 'স্লাইড {num}-এ যান',
+      addNewSlideTitle: 'নতুন বিজ্ঞাপন স্লাইড যোগ করুন',
+      addSlideBtn: 'অ্যাড স্লাইড যোগ করুন',
+      slideTitleLabel: 'বিজ্ঞাপনের শিরোনাম',
+      slideSubtitleLabel: 'সাব-টাইটেল / অফারের বিবরণ',
+      slideBtnTextLabel: 'বাটনের লেখা (যেমন: View Offer)',
+      slideLinkTypeLabel: 'বাটন লিংকের ধরন',
+      slideExternalUrlLabel: 'কাস্টম লিংক (https://...)',
+      slideImageLabel: 'ব্যানারের ছবি (JPG/PNG/WEBP)',
+      overlayOpacityLabel: 'ওভারলে অপাসিটি',
+      uploadImageBtn: 'ছবি আপলোড',
+      imageUrlPlaceholder: 'https://example.com/banner.jpg',
+      presetLabel: 'স্টুডিও প্রিসেট',
+      editSlideBtn: 'এডিট',
+      saveSlideBtn: 'স্লাইড সেভ করুন',
+      deleteSlideBtn: 'ডিলিট',
+      moveUpBtn: 'উপরে নিন',
+      moveDownBtn: 'নিচে নিন',
+      noSlidesHint: 'কোনো অ্যাড স্লাইড নেই। উপরে নতুন স্লাইড যোগ করুন অথবা ডিফল্ট রিসেট করুন।',
+      resetSlidesBtn: 'ডিফল্ট স্লাইড রিসেট করুন',
+      linkNone: 'কোনো লিংক নেই',
+      linkDesigns: 'Designs স্টোর',
+      linkWebsite: 'Buy Website',
+      linkCourses: 'Courses',
+      linkCalendar: 'Calendar টুল',
+      linkWhatsapp: 'WhatsApp সরাসরি',
+      linkExternal: 'কাস্টম বাইরের লিংক',
+      pageBannersTitle: 'ওয়েবসাইটের যাবতীয় ব্যানার (মালিক-নিয়ন্ত্রিত)',
+      pageBannersSubtitle: 'প্রতিটি পেজের ব্যানার ছবি, শিরোনাম, সাব-টাইটেল, বাটন লেখা, ওভারলে অপাসিটি ও ON/OFF আলাদাভাবে পরিবর্তন করুন।',
+      bannerHomeHero: 'Home পেজের প্রধান Hero ব্যানার',
+      bannerDesigns: 'Designs স্টোর ব্যানার',
+      bannerWebsite: 'Buy Website ব্যানার',
+      bannerCourses: 'Courses ব্যানার',
+      bannerCalendar: 'Calendar টপ ব্যানার',
+      bannerAccessGate: 'লক স্ক্রিন (Access Gate) ব্যানার',
+      headingLabel: 'ব্যানার শিরোনাম',
+      subtitleLabel: 'ব্যানার সাব-টাইটেল',
+      buttonTextLabel: 'বাটনের লেখা',
+      defaultFallbackHint: 'লেখাগুলো খালি রাখলে ৪ ভাষার ডিফল্ট লেখা স্বয়ংক্রিয়ভাবে দেখাবে।',
+      saveBannerBtn: 'ব্যানার সেভ করুন',
+      resetBannerBtn: 'Reset to Default Banner',
+      visibleBadge: 'ON (দৃশ্যমান)',
+      hiddenBadge: 'OFF (লুকানো)',
+      ownerOnlyBannerNote: 'শুধুমাত্র লগইন করা মালিক (Owner) ব্যানার আপলোড, এডিট, ON/OFF বা ডিলিট করতে পারবেন।',
+      toastSlideAdded: 'নতুন অ্যাড স্লাইড সফলভাবে যোগ হয়েছে।',
+      toastSlideUpdated: 'অ্যাড স্লাইড লাইভ আপডেট হয়েছে।',
+      toastSlideDeleted: 'অ্যাড স্লাইড ডিলিট করা হয়েছে।',
+      toastSlidesReset: 'ডিফল্ট অ্যাড স্লাইডগুলো ফিরিয়ে আনা হয়েছে।',
+      toastBannerSaved: 'ব্যানার সফলভাবে লাইভ আপডেট হয়েছে।',
+      toastBannerReset: 'ব্যানার ডিফল্ট অবস্থায় রিসেট হয়েছে।',
+      toastImageError: 'অনুগ্রহ করে সঠিক JPG, PNG বা WEBP ছবি আপলোড করুন।',
+      toastExternalUrlInvalid: 'অনুগ্রহ করে https:// বা http:// দিয়ে শুরু হওয়া সঠিক লিংক দিন।',
+      toastTitleRequired: 'অনুগ্রহ করে বিজ্ঞাপনের শিরোনাম লিখুন।',
+    },
     uiExtra: {
       toastOwnerUnlocked: 'Owner Panel সফলভাবে আনলক হয়েছে!',
       toastOwnerLoggedOut: 'Owner Panel লক ও লগআউট করা হয়েছে।',
@@ -2132,6 +2318,68 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       toastBrandEmpty: 'ویب سائٹ کا نام خالی نہیں رکھا جا سکتا۔',
       brandingOwnerOnlyNote: 'صرف لاگ ان مالک (Owner) ہی ویب سائٹ کا نام اور برانڈنگ تبدیل کر سکتا ہے۔',
     },
+    banners: {
+      tabBanners: 'تمام بینرز اور ایڈ سلائیڈر',
+      sliderTitle: 'ہوم آٹو سلائیڈنگ ایڈ بینر',
+      sliderSubtitle: 'ہوم پیج کے اوپر خودکار چلنے والا اشتہاری بینر۔ وزیٹرز صرف دیکھ اور کلک کر سکتے ہیں۔',
+      sliderStatusLabel: 'ایڈ سلائیڈر',
+      intervalLabel: 'سلائیڈ کی رفتار',
+      prevSlide: 'پچھلی سلائیڈ',
+      nextSlide: 'اگلی سلائیڈ',
+      goToSlide: 'سلائیڈ {num} پر جائیں',
+      addNewSlideTitle: 'نئی اشتہاری سلائیڈ شامل کریں',
+      addSlideBtn: 'ایڈ سلائیڈ شامل کریں',
+      slideTitleLabel: 'اشتہار کا عنوان',
+      slideSubtitleLabel: 'ذیلی عنوان / آفر کی تفصیل',
+      slideBtnTextLabel: 'بٹن کا متن (مثلاً View Offer)',
+      slideLinkTypeLabel: 'بٹن لنک کی قسم',
+      slideExternalUrlLabel: 'کسٹم لنک (https://...)',
+      slideImageLabel: 'سلائیڈ تصویر (JPG/PNG/WEBP)',
+      overlayOpacityLabel: 'اوورلے شفافیت',
+      uploadImageBtn: 'تصویر اپ لوڈ کریں',
+      imageUrlPlaceholder: 'https://example.com/banner.jpg',
+      presetLabel: 'اسٹوڈیو پری سیٹ',
+      editSlideBtn: 'ترمیم',
+      saveSlideBtn: 'سلائیڈ محفوظ کریں',
+      deleteSlideBtn: 'حذف کریں',
+      moveUpBtn: 'اوپر لے جائیں',
+      moveDownBtn: 'نیچے لے جائیں',
+      noSlidesHint: 'ابھی کوئی ایڈ سلائیڈ نہیں ہے۔ اوپر سے شامل کریں یا ڈیفالٹ ری سیٹ کریں۔',
+      resetSlidesBtn: 'ڈیفالٹ سلائیڈز بحال کریں',
+      linkNone: 'کوئی لنک نہیں',
+      linkDesigns: 'ڈیزائن اسٹور',
+      linkWebsite: 'ویب سائٹ خریدیں',
+      linkCourses: 'کورسز',
+      linkCalendar: 'کیلنڈر ٹول',
+      linkWhatsapp: 'واٹس ایپ براہ راست',
+      linkExternal: 'بیرونی لنک',
+      pageBannersTitle: 'تمام صفحات کے بینرز (صرف مالک)',
+      pageBannersSubtitle: 'ہر صفحے کے بینر کی تصویر، عنوان، ذیلی عنوان، بٹن کا متن، اوورلے اور ON/OFF الگ سے تبدیل کریں۔',
+      bannerHomeHero: 'ہوم ہیرو بینر',
+      bannerDesigns: 'ڈیزائن اسٹور بینر',
+      bannerWebsite: 'ویب سائٹ پیکج بینر',
+      bannerCourses: 'کورسز بینر',
+      bannerCalendar: 'کیلنڈر ٹاپ بینر',
+      bannerAccessGate: 'لاک اسکرین (Access Gate) بینر',
+      headingLabel: 'بینر کا عنوان',
+      subtitleLabel: 'بینر ذیلی عنوان',
+      buttonTextLabel: 'بٹن کا متن',
+      defaultFallbackHint: 'خالی چھوڑنے پر خود بخود 4 زبانوں والا ڈیفالٹ متن نظر آئے گا۔',
+      saveBannerBtn: 'بینر محفوظ کریں',
+      resetBannerBtn: 'ڈیفالٹ بینر پر ری سیٹ کریں',
+      visibleBadge: 'ON (ظاہر)',
+      hiddenBadge: 'OFF (پوشیدہ)',
+      ownerOnlyBannerNote: 'صرف لاگ ان مالک (Owner) ہی بینرز اپ لوڈ، ترمیم، آن/آف یا حذف کر سکتا ہے۔',
+      toastSlideAdded: 'نئی ایڈ سلائیڈ ہوم سلائیڈر میں شامل ہو گئی۔',
+      toastSlideUpdated: 'ایڈ سلائیڈ لائیو اپ ڈیٹ ہو گئی۔',
+      toastSlideDeleted: 'ایڈ سلائیڈ حذف کر دی گئی۔',
+      toastSlidesReset: 'ڈیفالٹ ایڈ سلائیڈز بحال ہو گئیں۔',
+      toastBannerSaved: 'بینر پوری سائٹ پر لائیو اپ ڈیٹ ہو گیا۔',
+      toastBannerReset: 'بینر ڈیفالٹ حالت پر ری سیٹ ہو گیا۔',
+      toastImageError: 'براہ کرم درست JPG، PNG یا WEBP تصویر اپ لوڈ کریں۔',
+      toastExternalUrlInvalid: 'براہ کرم https:// یا http:// سے شروع ہونے والا درست لنک درج کریں۔',
+      toastTitleRequired: 'براہ کرم سلائیڈ کا عنوان درج کریں۔',
+    },
     uiExtra: {
       toastOwnerUnlocked: 'اونر پینل کامیابی سے کھل گیا!',
       toastOwnerLoggedOut: 'اونر پینل لاک اور لاگ آؤٹ کر دیا گیا۔',
@@ -2681,6 +2929,68 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationPack> = {
       toastBrandSaved: 'تم تحديث اسم الموقع في جميع أنحاء الموقع بنجاح!',
       toastBrandEmpty: 'لا يمكن ترك اسم الموقع فارغاً.',
       brandingOwnerOnlyNote: 'المالك المسجل دخوله فقط يمكنه تغيير اسم الموقع والعلامة التجارية.',
+    },
+    banners: {
+      tabBanners: 'كل البنرات وسلايدر الإعلانات',
+      sliderTitle: 'سلايدر الإعلانات التلقائي للرئيسية',
+      sliderSubtitle: 'بنر إعلاني متحرك تلقائياً أعلى الصفحة الرئيسية. يمكن للزوار المشاهدة والنقر فقط.',
+      sliderStatusLabel: 'سلايدر الإعلانات',
+      intervalLabel: 'سرعة التبديل',
+      prevSlide: 'الشريحة السابقة',
+      nextSlide: 'الشريحة التالية',
+      goToSlide: 'الانتقال إلى الشريحة {num}',
+      addNewSlideTitle: 'إضافة شريحة إعلان جديدة',
+      addSlideBtn: 'إضافة شريحة إعلان',
+      slideTitleLabel: 'عنوان الإعلان',
+      slideSubtitleLabel: 'الوصف الفرعي / تفاصيل العرض',
+      slideBtnTextLabel: 'نص الزر (مثل View Offer)',
+      slideLinkTypeLabel: 'وجهة رابط الزر',
+      slideExternalUrlLabel: 'رابط مخصص (https://...)',
+      slideImageLabel: 'صورة الشريحة (JPG/PNG/WEBP)',
+      overlayOpacityLabel: 'شفافية الطبقة العلوية',
+      uploadImageBtn: 'رفع صورة',
+      imageUrlPlaceholder: 'https://example.com/banner.jpg',
+      presetLabel: 'قالب جاهز',
+      editSlideBtn: 'تعديل',
+      saveSlideBtn: 'حفظ الشريحة',
+      deleteSlideBtn: 'حذف',
+      moveUpBtn: 'تحريك للأعلى',
+      moveDownBtn: 'تحريك للأسفل',
+      noSlidesHint: 'لا توجد شرائح إعلانات بعد. أضف شريحة أعلاه أو أعد الضبط الافتراضي.',
+      resetSlidesBtn: 'استعادة الشرائح الافتراضية',
+      linkNone: 'بدون رابط',
+      linkDesigns: 'متجر التصاميم',
+      linkWebsite: 'شراء الموقع',
+      linkCourses: 'الدورات',
+      linkCalendar: 'أداة التقويم',
+      linkWhatsapp: 'واتساب مباشر',
+      linkExternal: 'رابط خارجي مخصص',
+      pageBannersTitle: 'جميع بنرات الصفحات (للمالك فقط)',
+      pageBannersSubtitle: 'تحكم بصورة كل بنر، العنوان، الوصف، نص الزر، شفافية الطبقة العلوية وحالة التشغيل بشكل منفصل.',
+      bannerHomeHero: 'بنر الواجهة الرئيسية (Hero)',
+      bannerDesigns: 'بنر متجر التصاميم',
+      bannerWebsite: 'بنر باقة الموقع',
+      bannerCourses: 'بنر الدورات',
+      bannerCalendar: 'البنر العلوي للتقويم',
+      bannerAccessGate: 'بنر شاشة القفل (Access Gate)',
+      headingLabel: 'عنوان البنر',
+      subtitleLabel: 'الوصف الفرعي للبنر',
+      buttonTextLabel: 'نص الزر',
+      defaultFallbackHint: 'اترك النص فارغاً لاستخدام النص الافتراضي باللغات الأربع تلقائياً.',
+      saveBannerBtn: 'حفظ البنر',
+      resetBannerBtn: 'إعادة ضبط البنر للافتراضي',
+      visibleBadge: 'ON (ظاهر)',
+      hiddenBadge: 'OFF (مخفي)',
+      ownerOnlyBannerNote: 'المالك المسجل دخوله فقط يمكنه رفع البنرات أو تعديلها أو تشغيلها/إيقافها أو حذفها.',
+      toastSlideAdded: 'تمت إضافة شريحة الإعلان الجديدة بنجاح.',
+      toastSlideUpdated: 'تم تحديث شريحة الإعلان مباشرة.',
+      toastSlideDeleted: 'تم حذف شريحة الإعلان.',
+      toastSlidesReset: 'تمت استعادة الشرائح الافتراضية.',
+      toastBannerSaved: 'تم تحديث البنر مباشرة في الموقع.',
+      toastBannerReset: 'تمت إعادة ضبط البنر للافتراضي.',
+      toastImageError: 'يرجى رفع صورة صالحة بصيغة JPG أو PNG أو WEBP.',
+      toastExternalUrlInvalid: 'يرجى إدخال رابط صالح يبدأ بـ https:// أو http://',
+      toastTitleRequired: 'يرجى إدخال عنوان الشريحة.',
     },
     uiExtra: {
       toastOwnerUnlocked: 'تم فتح لوحة المالك بنجاح!',

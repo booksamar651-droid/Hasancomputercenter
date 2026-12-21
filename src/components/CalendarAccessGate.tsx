@@ -12,7 +12,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { CalendarLicenseKey, SiteData } from '../types/site';
-import { buildWhatsAppUrl, isCalendarAccessCodeValid } from '../utils/siteStorage';
+import { buildWhatsAppUrl, getBannersConfig, isCalendarAccessCodeValid } from '../utils/siteStorage';
 import { useLanguage } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/translations';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -37,6 +37,7 @@ export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
   onResetHome,
 }) => {
   const { t, lang } = useLanguage();
+  const gateBanner = getBannersConfig(siteData).pageBanners.accessGate;
   const [inputCode, setInputCode] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -91,19 +92,35 @@ export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
     <div className="max-w-4xl mx-auto py-4 sm:py-8">
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-12">
         {/* Left: Editorial Overview */}
-        <div className="md:col-span-5 bg-slate-900 text-white p-6 sm:p-8 flex flex-col justify-between gap-6 border-b md:border-b-0 md:border-e border-slate-800">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-700/30 border border-emerald-500/40 text-emerald-200 text-xs font-semibold">
+        <div className="relative overflow-hidden md:col-span-5 bg-slate-900 text-white p-6 sm:p-8 flex flex-col justify-between gap-6 border-b md:border-b-0 md:border-e border-slate-800">
+          {gateBanner.enabled && gateBanner.imageUrl && (
+            <>
+              <img
+                src={gateBanner.imageUrl}
+                alt={gateBanner.heading.trim() || siteData.profile.centerName}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0"
+                style={{
+                  backgroundColor: `rgba(15, 23, 42, ${Math.min(85, gateBanner.overlayOpacity) / 100})`,
+                }}
+              />
+            </>
+          )}
+          <div className="relative z-10 space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-700/30 border border-emerald-500/40 text-emerald-200 text-xs font-semibold backdrop-blur-xs">
               <CalendarDays className="w-4 h-4 shrink-0" />
               <span>{t.accessGate.proStudio}</span>
             </div>
 
             <div>
               <h1 className="text-xl sm:text-2xl font-bold leading-snug">
-                {siteData.profile.centerName}
+                {gateBanner.heading.trim() || siteData.profile.centerName}
               </h1>
-              <p className="mt-1.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                {t.accessGate.leftSubtitle}
+              <p className="mt-1.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                {gateBanner.subtitle.trim() || t.accessGate.leftSubtitle}
               </p>
             </div>
 
@@ -111,7 +128,7 @@ export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
               {t.accessGate.features.map((feat) => (
                 <li
                   key={feat}
-                  className="flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-200 leading-snug"
+                  className="flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-100 leading-snug"
                 >
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span>{feat}</span>
@@ -120,8 +137,8 @@ export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
             </ul>
           </div>
 
-          <div className="pt-4 border-t border-slate-800 text-xs text-slate-400 space-y-1">
-            <div className="font-semibold text-slate-200">{siteData.profile.directorName}</div>
+          <div className="relative z-10 pt-4 border-t border-white/15 text-xs text-slate-300 space-y-1">
+            <div className="font-semibold text-white">{siteData.profile.directorName}</div>
             <div>{siteData.profile.directorTitle}</div>
             <div className="font-mono-tabular text-emerald-300" dir="ltr">
               {t.common.mob} / {t.common.whatsapp}: {siteData.profile.phone}

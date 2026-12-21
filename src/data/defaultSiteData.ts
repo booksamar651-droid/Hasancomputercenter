@@ -1,4 +1,4 @@
-import { DesignCategory, SiteData } from '../types/site';
+import { BannersConfig, DesignCategory, SiteData } from '../types/site';
 
 export const STUDIO_IMAGES = {
   hero: '/src/assets/images/studio_hero_banner_1796610045072.jpg',
@@ -19,6 +19,96 @@ export const DESIGN_CATEGORY_META: Record<
   banner: { en: 'Flex & Shop Banners', bn: 'ফ্লেক্স ও ব্যানার' },
   madrasa: { en: 'Madrasa & Academic', bn: 'মাদ্রাসা ও একাডেমিক' },
   business: { en: 'Business Stationery', bn: 'বিজনেস ও ভিজিটিং কার্ড' },
+};
+
+export const DEFAULT_BANNERS_CONFIG: BannersConfig = {
+  adSliderEnabled: true,
+  adSliderIntervalSec: 5,
+  adSlides: [
+    {
+      id: 'ad-calendar-pack-2026',
+      enabled: true,
+      imageUrl: STUDIO_IMAGES.calendarPack,
+      title: '2026–2027 Royal Calendar Pack — CDR Available',
+      subtitle:
+        'Editable Bengali, Hijri & English 12-month press-ready calendar layouts with instant download.',
+      buttonText: 'View Offer',
+      linkTarget: 'designs',
+      overlayOpacity: 55,
+    },
+    {
+      id: 'ad-website-vip-offer',
+      enabled: true,
+      imageUrl: STUDIO_IMAGES.islamicPoster,
+      title: 'Launch Your Own Calendar & Design Website',
+      subtitle:
+        'Complete branded website setup — includes ALL studio CDR/PSD/PDF designs 100% FREE.',
+      buttonText: 'Explore Package',
+      linkTarget: 'website',
+      overlayOpacity: 58,
+    },
+    {
+      id: 'ad-dtp-courses',
+      enabled: true,
+      imageUrl: STUDIO_IMAGES.computerLab,
+      title: 'Practical DTP, CorelDRAW & Computer Courses',
+      subtitle:
+        'Dedicated lab PC, Bengali/Arabic/English typing, and verified completion certificate.',
+      buttonText: 'View Courses',
+      linkTarget: 'courses',
+      overlayOpacity: 55,
+    },
+  ],
+  pageBanners: {
+    homeHero: {
+      enabled: true,
+      imageUrl: STUDIO_IMAGES.hero,
+      heading: '',
+      subtitle: '',
+      buttonText: '',
+      overlayOpacity: 20,
+    },
+    designs: {
+      enabled: true,
+      imageUrl: STUDIO_IMAGES.flexBanner,
+      heading: '',
+      subtitle: '',
+      buttonText: '',
+      overlayOpacity: 72,
+    },
+    website: {
+      enabled: true,
+      imageUrl: STUDIO_IMAGES.islamicPoster,
+      heading: '',
+      subtitle: '',
+      buttonText: '',
+      overlayOpacity: 82,
+    },
+    courses: {
+      enabled: true,
+      imageUrl: STUDIO_IMAGES.computerLab,
+      heading: '',
+      subtitle: '',
+      buttonText: '',
+      overlayOpacity: 25,
+    },
+    calendar: {
+      enabled: true,
+      imageUrl: STUDIO_IMAGES.calendarPack,
+      heading: '',
+      subtitle: '',
+      buttonText: '',
+      overlayOpacity: 72,
+    },
+    accessGate: {
+      enabled: true,
+      imageUrl: STUDIO_IMAGES.bookMadrasa,
+      heading: '',
+      subtitle: '',
+      buttonText: '',
+      overlayOpacity: 84,
+    },
+  },
 };
 
 export const DEFAULT_SITE_DATA: SiteData = {
@@ -390,4 +480,6 @@ export const DEFAULT_SITE_DATA: SiteData = {
     masterOwnerCode: 'HCC-OWNER-9153',
     licenseKeys: [],
   },
+
+  banners: DEFAULT_BANNERS_CONFIG,
 };

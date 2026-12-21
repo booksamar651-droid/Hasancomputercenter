@@ -65,6 +65,7 @@ import {
   clearCalendarAccessCode,
   clearOwnerAuth,
   copyTextToClipboard,
+  getBannersConfig,
   getSuspendedLicenseKey,
   isCalendarAccessCodeValid,
   isOwnerMasterCode,
@@ -1049,6 +1050,46 @@ export default function App() {
 
         {!showOwnerLogin && (isDemoMode || (isSiteUnlocked && siteSection === 'calendar')) && canViewCalendar && (
           <div className="space-y-5">
+            {(() => {
+              const calBanner = getBannersConfig(siteData).pageBanners.calendar;
+              if (!calBanner.enabled || !calBanner.imageUrl) return null;
+              return (
+                <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900 text-white">
+                  <img
+                    src={calBanner.imageUrl}
+                    alt={calBanner.heading.trim() || siteData.profile.centerName}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0"
+                    style={{
+                      backgroundColor: `rgba(2, 24, 17, ${Math.min(85, calBanner.overlayOpacity) / 100})`,
+                    }}
+                  />
+                  <div className="relative z-10 px-5 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div className="min-w-0">
+                      <h2 className="text-base sm:text-lg font-bold tracking-tight text-white truncate">
+                        {calBanner.heading.trim() || `${siteData.profile.centerName} — ${t.nav.calendar}`}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-emerald-100/90 truncate">
+                        {calBanner.subtitle.trim() || t.accessGate.leftSubtitle}
+                      </p>
+                    </div>
+                    {calBanner.buttonText.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => navigateSection('designs')}
+                        className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-bold whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
+                      >
+                        <span>{calBanner.buttonText.trim()}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
             {isDemoMode && (
               <div
                 role="region"

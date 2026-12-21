@@ -10,7 +10,8 @@ import {
 } from 'lucide-react';
 import { DesignItem, SiteData, SiteSection } from '../types/site';
 import { DESIGN_CATEGORY_META, STUDIO_IMAGES } from '../data/defaultSiteData';
-import { buildWhatsAppUrl, hasCdrFormat } from '../utils/siteStorage';
+import { buildWhatsAppUrl, getBannersConfig, hasCdrFormat } from '../utils/siteStorage';
+import { AdBannerSlider } from './AdBannerSlider';
 import { useLanguage } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/translations';
 
@@ -31,6 +32,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const { t, lang } = useLanguage();
   const { profile, designs, websitePackage, courses } = siteData;
+  const heroBanner = getBannersConfig(siteData).pageBanners.homeHero;
   const featuredDesigns = designs.slice(0, 3);
 
   const isDesignUnlockedFree = (item: DesignItem) =>
@@ -45,27 +47,38 @@ export const HomeView: React.FC<HomeViewProps> = ({
   );
 
   return (
-    <div className="space-y-14 sm:space-y-20">
+    <div className="space-y-12 sm:space-y-16">
+      {/* 0. Public Auto-Sliding Ad Banner Slider */}
+      <AdBannerSlider siteData={siteData} onNavigate={onNavigate} />
+
       {/* 1. Editorial Split Hero */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center pt-2">
-        <div className="lg:col-span-6 space-y-6">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center pt-1">
+        <div className={`${heroBanner.enabled ? 'lg:col-span-6' : 'lg:col-span-12'} space-y-6`}>
           <div className="text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
             {profile.directorTitle} · {profile.hours}
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-tight leading-[1.15] text-slate-900 dark:text-slate-50">
-            {t.store.heroTitle}
+            {heroBanner.heading.trim() || t.store.heroTitle}
           </h1>
 
-          {lang === 'bn' && (
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-bengali">
-              {profile.taglineBn}
+          {heroBanner.subtitle.trim() ? (
+            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+              {heroBanner.subtitle.trim()}
             </p>
-          )}
+          ) : (
+            <>
+              {lang === 'bn' && (
+                <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-bengali">
+                  {profile.taglineBn}
+                </p>
+              )}
 
-          <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-            {profile.taglineEn}
-          </p>
+              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                {profile.taglineEn}
+              </p>
+            </>
+          )}
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
@@ -74,7 +87,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>{t.store.exploreDesigns}</span>
+              <span>{heroBanner.buttonText.trim() || t.store.exploreDesigns}</span>
               <ArrowRight className="w-4 h-4 rtl:rotate-180" />
             </button>
 
@@ -125,36 +138,49 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-6">
-          <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
-            <img
-              src={STUDIO_IMAGES.hero}
-              alt={`${profile.centerName} graphic design and calendar publishing studio`}
-              className="w-full aspect-16/10 object-cover"
-            />
-            <div className="p-4 sm:p-5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {profile.directorName}
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  {profile.address}
-                </div>
+        {heroBanner.enabled && (
+          <div className="lg:col-span-6">
+            <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+              <div className="relative">
+                <img
+                  src={heroBanner.imageUrl || STUDIO_IMAGES.hero}
+                  alt={`${profile.centerName} graphic design and calendar publishing studio`}
+                  className="w-full aspect-16/10 object-cover"
+                />
+                {heroBanner.overlayOpacity > 0 && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      backgroundColor: `rgba(2, 24, 17, ${Math.min(85, heroBanner.overlayOpacity) / 100})`,
+                    }}
+                  />
+                )}
               </div>
-              <a
-                href={whatsappDirectUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-              >
-                <span>
-                  {t.common.whatsapp}: <span dir="ltr" className="inline-block font-mono-tabular">{profile.phone}</span>
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-              </a>
+              <div className="p-4 sm:p-5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {profile.directorName}
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {profile.address}
+                  </div>
+                </div>
+                <a
+                  href={whatsappDirectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>
+                    {t.common.whatsapp}: <span dir="ltr" className="inline-block font-mono-tabular">{profile.phone}</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+                </a>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* 2. Featured Design Store Grid */}
