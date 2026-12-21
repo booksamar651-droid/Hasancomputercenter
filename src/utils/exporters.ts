@@ -12,6 +12,7 @@ import {
   getOrderedWeekdays,
   getPrimaryDayNumber,
   getWeekdayLabel,
+  resolveEffectiveSideAlignment,
 } from './calendarEngine';
 
 export type ExportScope = 'monthly' | 'annual';
@@ -95,11 +96,15 @@ function addMonthlyCalendarSheet(
   settings: CalendarSettings,
   events: CalendarEvent[]
 ): void {
+  const isPortrait = settings.pageLayout === 'portrait';
+  const effectiveSide = resolveEffectiveSideAlignment(settings);
+  const isRight = effectiveSide === 'right';
+  const isWeekdaySide = settings.weekdayPosition === 'side';
   const ws = wb.addWorksheet(sheetName, {
     views: [{ showGridLines: false }],
     pageSetup: {
       paperSize: 9,
-      orientation: 'landscape',
+      orientation: isPortrait ? 'portrait' : 'landscape',
       fitToPage: true,
       fitToWidth: 1,
       fitToHeight: 1,
@@ -114,14 +119,22 @@ function addMonthlyCalendarSheet(
   const grid = buildActiveMonthGrid(year, month, settings, events);
   const numWeeks = grid.length / 7;
   const isAll = settings.calendarMode === 'all';
+  const totalCols = isWeekdaySide ? numWeeks + 1 : 7;
 
-  for (let c = 1; c <= 7; c++) {
-    ws.getColumn(c).width = 23;
+  if (isWeekdaySide) {
+    const wdColIdx = isRight ? totalCols : 1;
+    for (let c = 1; c <= totalCols; c++) {
+      ws.getColumn(c).width = c === wdColIdx ? 15 : isPortrait ? 19 : 25;
+    }
+  } else {
+    for (let c = 1; c <= 7; c++) {
+      ws.getColumn(c).width = isPortrait ? 18 : 23;
+    }
   }
 
   // Row 1: Title Banner
-  ws.mergeCells('A1:G1');
-  const titleCell = ws.getCell('A1');
+  ws.mergeCells(1, 1, 1, totalCols);
+  const titleCell = ws.getCell(1, 1);
   titleCell.value = header.title;
   titleCell.font = { name: fontName, size: 22, bold: true, color: { argb: 'FFFFFFFF' } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -129,8 +142,8 @@ function addMonthlyCalendarSheet(
   ws.getRow(1).height = 38;
 
   // Row 2: Subtitle Banner
-  ws.mergeCells('A2:G2');
-  const subCell = ws.getCell('A2');
+  ws.mergeCells(2, 1, 2, totalCols);
+  const subCell = ws.getCell(2, 1);
   subCell.value = header.subtitle;
   subCell.font = { name: fontName, size: 11, bold: true, color: { argb: 'FFA7F3D0' } };
   subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -139,36 +152,68 @@ function addMonthlyCalendarSheet(
 
   ws.getRow(3).height = 8;
 
-  // Row 4: Weekday Headers
-  const wdRow = ws.getRow(4);
-  wdRow.height = 26;
-  weekdays.forEach((wd, idx) => {
-    const cell = wdRow.getCell(idx + 1);
-    const isWknd = isWeekdayWeekend(wd.index, settings);
-    cell.value = getWeekdayLabel(wd.index, settings, false);
-    cell.font = {
-      name: fontName,
-      size: 11,
-      bold: true,
-      color: { argb: isWknd ? 'FFDC2626' : 'FF334155' },
-    };
-    cell.alignment = { vertical: 'middle', horizontal: 'center' };
-    cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: isWknd ? 'FFFEF2F2' : 'FFF1F5F9' },
-    };
-    cell.border = HEADER_BORDER;
-  });
+  const gridRows = isWeekdaySide ? 7 : numWeeks;
+  const gridFirstRow = isWeekdaySide ? 4 : 5;
+
+  if (!isWeekdaySide) {
+    // Row 4: Top Weekday Headers
+    const wdRow = ws.getRow(4);
+    wdRow.height = 26;
+    weekdays.forEach((wd, idx) => {
+      const cell = wdRow.getCell(idx + 1);
+      const isWknd = isWeekdayWeekend(wd.index, settings);
+      cell.value = getWeekdayLabel(wd.index, settings, false);
+      cell.font = {
+        name: fontName,
+        size: 11,
+        bold: true,
+        color: { argb: isWknd ? 'FFDC2626' : 'FF334155' },
+      };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: isWknd ? 'FFFEF2F2' : 'FFF1F5F9' },
+      };
+      cell.border = HEADER_BORDER;
+    });
+  } else {
+    // Side Weekday Column (Left or Right)
+    const wdColIdx = isRight ? totalCols : 1;
+    weekdays.forEach((wd, wdRowIdx) => {
+      const excelRow = ws.getRow(gridFirstRow + wdRowIdx);
+      excelRow.height = isPortrait ? 60 : 54;
+      const cell = excelRow.getCell(wdColIdx);
+      const isWknd = isWeekdayWeekend(wd.index, settings);
+      cell.value = getWeekdayLabel(wd.index, settings, false);
+      cell.font = {
+        name: fontName,
+        size: 11,
+        bold: true,
+        color: { argb: isWknd ? 'FFDC2626' : 'FF334155' },
+      };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: isWknd ? 'FFFEF2F2' : 'FFF1F5F9' },
+      };
+      cell.border = HEADER_BORDER;
+    });
+  }
 
   // Day Cells
-  for (let w = 0; w < numWeeks; w++) {
-    const excelRow = ws.getRow(5 + w);
-    excelRow.height = numWeeks === 6 ? 66 : 76;
+  for (let r = 0; r < gridRows; r++) {
+    const excelRow = ws.getRow(gridFirstRow + r);
+    if (!isWeekdaySide) {
+      excelRow.height = numWeeks === 6 ? 66 : 76;
+    }
 
-    for (let c = 0; c < 7; c++) {
-      const day: EnrichedDay = grid[w * 7 + c];
-      const cell = excelRow.getCell(c + 1);
+    const colCount = isWeekdaySide ? numWeeks : 7;
+    for (let c = 0; c < colCount; c++) {
+      const day: EnrichedDay = isWeekdaySide ? grid[c * 7 + r] : grid[r * 7 + c];
+      const excelCol = isWeekdaySide ? (isRight ? c + 1 : c + 2) : c + 1;
+      const cell = excelRow.getCell(excelCol);
 
       const bgArgb = !day.isCurrentMonth
         ? 'FFF8FAFC'
@@ -250,7 +295,7 @@ function addMonthlyCalendarSheet(
       cell.value = { richText };
       cell.alignment = {
         vertical: 'top',
-        horizontal: isAll ? 'left' : 'center',
+        horizontal: effectiveSide,
         wrapText: true,
       };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
@@ -259,10 +304,10 @@ function addMonthlyCalendarSheet(
   }
 
   // Footer: Notable Observances
-  const footerStart = 5 + numWeeks + 1;
+  const footerStart = gridFirstRow + gridRows + 1;
   ws.getRow(footerStart - 1).height = 10;
 
-  ws.mergeCells(footerStart, 1, footerStart, 7);
+  ws.mergeCells(footerStart, 1, footerStart, totalCols);
   const footHeader = ws.getCell(footerStart, 1);
   footHeader.value = `${header.title} — ${getFooterHeading(settings)}`;
   footHeader.font = { name: fontName, size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
@@ -282,7 +327,7 @@ function addMonthlyCalendarSheet(
     );
 
   if (monthEvents.length === 0) {
-    ws.mergeCells(footerStart + 1, 1, footerStart + 1, 7);
+    ws.mergeCells(footerStart + 1, 1, footerStart + 1, totalCols);
     const emptyCell = ws.getCell(footerStart + 1, 1);
     emptyCell.value = getNoEventsText(settings);
     emptyCell.font = { name: fontName, size: 9.5, italic: true, color: { argb: 'FF64748B' } };
@@ -291,7 +336,7 @@ function addMonthlyCalendarSheet(
   } else {
     monthEvents.forEach((ev, idx) => {
       const r = footerStart + 1 + idx;
-      ws.mergeCells(r, 1, r, 7);
+      ws.mergeCells(r, 1, r, totalCols);
       const cell = ws.getCell(r, 1);
       cell.value = `${ev.dayLabel}  —  ${ev.title}`;
       cell.font = {
@@ -315,11 +360,16 @@ function addAnnualWallCalendarSheet(
   settings: CalendarSettings,
   events: CalendarEvent[]
 ): void {
+  const isPortrait = settings.pageLayout === 'portrait';
+  const effectiveSide = resolveEffectiveSideAlignment(settings);
+  const cols = isPortrait ? 3 : 4;
+  const totalCols = cols * 7 + (cols - 1);
+
   const ws = wb.addWorksheet(`Calendar ${year}`, {
     views: [{ showGridLines: false }],
     pageSetup: {
       paperSize: 9,
-      orientation: 'portrait',
+      orientation: isPortrait ? 'portrait' : 'landscape',
       fitToPage: true,
       fitToWidth: 1,
       fitToHeight: 1,
@@ -333,11 +383,11 @@ function addAnnualWallCalendarSheet(
   const isAll = settings.calendarMode === 'all';
   const topHeader = getActiveMonthHeader(year, 1, settings);
 
-  for (let col = 1; col <= 23; col++) {
-    ws.getColumn(col).width = col === 8 || col === 16 ? 2.5 : 8.2;
+  for (let col = 1; col <= totalCols; col++) {
+    ws.getColumn(col).width = col % 8 === 0 ? 2.5 : isPortrait ? 8.2 : 6.4;
   }
 
-  ws.mergeCells(1, 1, 1, 23);
+  ws.mergeCells(1, 1, 1, totalCols);
   const titleCell = ws.getCell(1, 1);
   titleCell.value = `${topHeader.annualTitle}  ·  ${topHeader.annualSubtitle}`;
   titleCell.font = { name: fontName, size: 17, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -348,8 +398,8 @@ function addAnnualWallCalendarSheet(
 
   const BLOCK_HEIGHT = 10;
   for (let m = 1; m <= 12; m++) {
-    const blockRow = Math.floor((m - 1) / 3);
-    const blockCol = (m - 1) % 3;
+    const blockRow = Math.floor((m - 1) / cols);
+    const blockCol = (m - 1) % cols;
     const startRow = 3 + blockRow * BLOCK_HEIGHT;
     const startCol = 1 + blockCol * 8;
 
@@ -433,7 +483,11 @@ function addAnnualWallCalendarSheet(
           cell.font = { name: fontName, size: 10.5, bold: true, color: { argb: primaryColor } };
         }
 
-        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        cell.alignment = {
+          vertical: 'top',
+          horizontal: effectiveSide,
+          wrapText: true,
+        };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
       }
     }
@@ -534,16 +588,22 @@ export function buildMonthlySvgMarkup(
   settings: CalendarSettings,
   events: CalendarEvent[]
 ): string {
-  const W = 1280;
-  const H = 920;
-  const padX = 48;
+  const isPortrait = settings.pageLayout === 'portrait';
+  const effectiveSide = resolveEffectiveSideAlignment(settings);
+  const isRight = effectiveSide === 'right';
+  const isWeekdaySide = settings.weekdayPosition === 'side';
+
+  const W = isPortrait ? 920 : 1280;
+  const H = isPortrait ? 1280 : 920;
+  const padX = isPortrait ? 40 : 48;
   const gridTop = 168;
   const headerRowH = 42;
   const grid = buildActiveMonthGrid(year, month, settings, events);
-  const rows = grid.length / 7;
-  const gridH = 568;
-  const cellW = (W - padX * 2) / 7;
-  const cellH = (gridH - headerRowH) / rows;
+  const numWeeks = grid.length / 7;
+  const gridH = isPortrait ? 860 : 568;
+  const headerColW = isPortrait ? 102 : 128;
+  const cellW = isWeekdaySide ? (W - padX * 2 - headerColW) / numWeeks : (W - padX * 2) / 7;
+  const cellH = isWeekdaySide ? gridH / 7 : (gridH - headerRowH) / numWeeks;
 
   const lang = getEffectiveLang(settings);
   const isAll = settings.calendarMode === 'all';
@@ -566,24 +626,44 @@ export function buildMonthlySvgMarkup(
   )}</text>
 `;
 
-  weekdays.forEach((wd, i) => {
-    const x = padX + i * cellW;
-    const isWknd = isWeekdayWeekend(wd.index, settings);
-    svg += `  <rect x="${x}" y="${gridTop}" width="${cellW}" height="${headerRowH}" fill="${
-      isWknd ? '#FEF2F2' : '#F1F5F9'
-    }" stroke="#CBD5E1" stroke-width="1" />
+  if (isWeekdaySide) {
+    const wdX = isRight ? W - padX - headerColW : padX;
+    weekdays.forEach((wd, r) => {
+      const y = gridTop + r * cellH;
+      const isWknd = isWeekdayWeekend(wd.index, settings);
+      svg += `  <rect x="${wdX}" y="${y}" width="${headerColW}" height="${cellH}" fill="${
+        isWknd ? '#FEF2F2' : '#F1F5F9'
+      }" stroke="#CBD5E1" stroke-width="1" />
+  <text x="${wdX + headerColW / 2}" y="${y + cellH / 2 + 5}" text-anchor="middle" fill="${
+        isWknd ? '#DC2626' : '#334155'
+      }" font-size="13" font-weight="700" class="txt">${escapeXml(
+        getWeekdayLabel(wd.index, settings, false)
+      )}</text>\n`;
+    });
+  } else {
+    weekdays.forEach((wd, i) => {
+      const x = padX + i * cellW;
+      const isWknd = isWeekdayWeekend(wd.index, settings);
+      svg += `  <rect x="${x}" y="${gridTop}" width="${cellW}" height="${headerRowH}" fill="${
+        isWknd ? '#FEF2F2' : '#F1F5F9'
+      }" stroke="#CBD5E1" stroke-width="1" />
   <text x="${x + cellW / 2}" y="${gridTop + 26}" text-anchor="middle" fill="${
-      isWknd ? '#DC2626' : '#334155'
-    }" font-size="13" font-weight="700" class="txt">${escapeXml(
-      getWeekdayLabel(wd.index, settings, false)
-    )}</text>\n`;
-  });
+        isWknd ? '#DC2626' : '#334155'
+      }" font-size="13" font-weight="700" class="txt">${escapeXml(
+        getWeekdayLabel(wd.index, settings, false)
+      )}</text>\n`;
+    });
+  }
 
   grid.forEach((day, idx) => {
-    const r = Math.floor(idx / 7);
-    const c = idx % 7;
-    const x = padX + c * cellW;
-    const y = gridTop + headerRowH + r * cellH;
+    const weekIdx = Math.floor(idx / 7);
+    const wdIdx = idx % 7;
+    const x = isWeekdaySide
+      ? isRight
+        ? padX + weekIdx * cellW
+        : padX + headerColW + weekIdx * cellW
+      : padX + wdIdx * cellW;
+    const y = isWeekdaySide ? gridTop + wdIdx * cellH : gridTop + headerRowH + weekIdx * cellH;
     const bg = !day.isCurrentMonth
       ? '#F8FAFC'
       : day.hasPublicHoliday
@@ -600,33 +680,40 @@ export function buildMonthlySvgMarkup(
 
     svg += `  <rect x="${x}" y="${y}" width="${cellW}" height="${cellH}" fill="${bg}" stroke="#CBD5E1" stroke-width="1" />\n`;
 
+    const bnColor = !day.isCurrentMonth ? '#CBD5E1' : '#047857';
+    const hjColor = !day.isCurrentMonth ? '#CBD5E1' : '#B45309';
+    const bnLabel = `${formatNum(day.bengali.day, lang)} ${
+      lang === 'bn' ? day.bengali.monthNameBn : day.bengali.monthNameEn
+    }`;
+    const hjLabel = `${formatNum(day.hijri.day, lang)} ${
+      lang === 'bn'
+        ? day.hijri.monthNameBn
+        : lang === 'ar'
+          ? day.hijri.monthNameAr
+          : day.hijri.monthNameEn
+    }`;
+
+    const primaryX = isRight ? x + cellW - 10 : x + 10;
+    const primaryAnchor = isRight ? 'end' : 'start';
+    const secondaryX = isRight ? x + 10 : x + cellW - 10;
+    const secondaryAnchor = isRight ? 'start' : 'end';
+
+    svg += `  <text x="${primaryX}" y="${y + (isAll ? 26 : 28)}" text-anchor="${primaryAnchor}" fill="${primaryColor}" font-size="${
+      isAll ? 20 : 22
+    }" font-weight="700" class="txt">${escapeXml(primaryNum)}</text>\n`;
+
     if (isAll) {
-      svg += `  <text x="${x + 12}" y="${y + 32}" fill="${primaryColor}" font-size="24" font-weight="700" class="txt">${escapeXml(primaryNum)}</text>\n`;
-      const bnColor = !day.isCurrentMonth ? '#CBD5E1' : '#047857';
-      const hjColor = !day.isCurrentMonth ? '#CBD5E1' : '#B45309';
-      const bnLabel = `${formatNum(day.bengali.day, lang)} ${
-        lang === 'bn' ? day.bengali.monthNameBn : day.bengali.monthNameEn
-      }`;
-      const hjLabel = `${formatNum(day.hijri.day, lang)} ${
-        lang === 'bn'
-          ? day.hijri.monthNameBn
-          : lang === 'ar'
-            ? day.hijri.monthNameAr
-            : day.hijri.monthNameEn
-      }`;
-      svg += `  <text x="${x + cellW - 10}" y="${y + 21}" text-anchor="end" fill="${bnColor}" font-size="11" font-weight="600" class="txt">${escapeXml(bnLabel)}</text>\n`;
-      svg += `  <text x="${x + cellW - 10}" y="${y + 38}" text-anchor="end" fill="${hjColor}" font-size="10.5" font-weight="500" class="txt">${escapeXml(hjLabel)}</text>\n`;
-    } else {
-      // Single-calendar clean wall layout: large centered numeral
-      svg += `  <text x="${x + cellW / 2}" y="${y + (day.events.length > 0 && day.isCurrentMonth ? cellH * 0.48 : cellH * 0.58)}" text-anchor="middle" fill="${primaryColor}" font-size="30" font-weight="700" class="txt">${escapeXml(primaryNum)}</text>\n`;
+      svg += `  <text x="${secondaryX}" y="${y + 18}" text-anchor="${secondaryAnchor}" fill="${bnColor}" font-size="10" font-weight="600" class="txt">${escapeXml(bnLabel)}</text>\n`;
+      svg += `  <text x="${secondaryX}" y="${y + 32}" text-anchor="${secondaryAnchor}" fill="${hjColor}" font-size="9.5" font-weight="500" class="txt">${escapeXml(hjLabel)}</text>\n`;
     }
 
     if (day.events.length > 0 && day.isCurrentMonth) {
       const firstEv = getEventTitle(day.events[0], settings);
-      const truncated = firstEv.length > 22 ? firstEv.slice(0, 21) + '…' : firstEv;
-      svg += `  <text x="${isAll ? x + 12 : x + cellW / 2}" y="${y + cellH - 13}" ${
-        isAll ? '' : 'text-anchor="middle"'
-      } fill="${day.hasPublicHoliday ? '#B91C1C' : '#0F766E'}" font-size="10.5" font-weight="600" class="txt">${escapeXml(
+      const maxLen = isPortrait ? 14 : 20;
+      const truncated = firstEv.length > maxLen ? firstEv.slice(0, maxLen - 1) + '…' : firstEv;
+      svg += `  <text x="${primaryX}" y="${y + cellH - 12}" text-anchor="${primaryAnchor}" fill="${
+        day.hasPublicHoliday ? '#B91C1C' : '#0F766E'
+      }" font-size="10.5" font-weight="600" class="txt">${escapeXml(
         truncated
       )}${day.events.length > 1 ? ` +${day.events.length - 1}` : ''}</text>\n`;
     }
@@ -670,15 +757,20 @@ export function buildAnnualSvgMarkup(
   settings: CalendarSettings,
   events: CalendarEvent[]
 ): string {
-  const W = 1680;
-  const H = 2160;
+  const isPortrait = settings.pageLayout === 'portrait';
+  const effectiveSide = resolveEffectiveSideAlignment(settings);
+  const isRight = effectiveSide === 'right';
+
+  const W = isPortrait ? 1680 : 2160;
+  const H = isPortrait ? 2160 : 1680;
   const padX = 48;
   const topH = 132;
-  const cols = 3;
-  const gapX = 28;
-  const gapY = 24;
+  const cols = isPortrait ? 3 : 4;
+  const rows = 12 / cols;
+  const gapX = 24;
+  const gapY = 22;
   const cardW = (W - padX * 2 - gapX * (cols - 1)) / cols;
-  const cardH = 434;
+  const cardH = Math.floor((H - topH - 170 - gapY * (rows - 1)) / rows);
   const lang = getEffectiveLang(settings);
   const isAll = settings.calendarMode === 'all';
   const weekdays = getOrderedWeekdays(settings.weekStartsOn);
@@ -757,14 +849,20 @@ export function buildAnnualSvgMarkup(
       }
 
       if (isAll) {
-        svg += `  <text x="${cx + cellW / 2}" y="${cy + 20}" text-anchor="middle" fill="${pColor}" font-size="14" font-weight="700" class="txt">${escapeXml(pDay)}</text>\n`;
-        svg += `  <text x="${cx + cellW / 2}" y="${cy + 35}" text-anchor="middle" fill="#047857" font-size="9" class="txt">${escapeXml(
+        const px = isRight ? cx + cellW - 5 : cx + 5;
+        const pa = isRight ? 'end' : 'start';
+        const sx = isRight ? cx + 5 : cx + cellW - 5;
+        const sa = isRight ? 'start' : 'end';
+        svg += `  <text x="${px}" y="${cy + 19}" text-anchor="${pa}" fill="${pColor}" font-size="13.5" font-weight="700" class="txt">${escapeXml(pDay)}</text>\n`;
+        svg += `  <text x="${sx}" y="${cy + 34}" text-anchor="${sa}" fill="#047857" font-size="8.5" class="txt">${escapeXml(
           `${formatNum(day.bengali.day, lang)}`
         )}<tspan fill="#94A3B8">/</tspan><tspan fill="#B45309">${escapeXml(
           `${formatNum(day.hijri.day, lang)}`
         )}</tspan></text>\n`;
       } else {
-        svg += `  <text x="${cx + cellW / 2}" y="${cy + cellH * 0.62}" text-anchor="middle" fill="${pColor}" font-size="16" font-weight="700" class="txt">${escapeXml(pDay)}</text>\n`;
+        const px = isRight ? cx + cellW - 7 : cx + 7;
+        const pa = isRight ? 'end' : 'start';
+        svg += `  <text x="${px}" y="${cy + 20}" text-anchor="${pa}" fill="${pColor}" font-size="15.5" font-weight="700" class="txt">${escapeXml(pDay)}</text>\n`;
       }
     });
   }
@@ -810,27 +908,33 @@ function renderMonthlyCanvas(
   settings: CalendarSettings,
   events: CalendarEvent[]
 ): HTMLCanvasElement {
-  const W = 2380;
-  const H = 1684;
+  const isPortrait = settings.pageLayout === 'portrait';
+  const effectiveSide = resolveEffectiveSideAlignment(settings);
+  const isRight = effectiveSide === 'right';
+
+  const W = isPortrait ? 1684 : 2380;
+  const H = isPortrait ? 2380 : 1684;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
-  const padX = 88;
-  const headerH = 216;
-  const gridTop = 272;
+  const padX = isPortrait ? 64 : 88;
+  const headerH = isPortrait ? 210 : 216;
+  const gridTop = isPortrait ? 268 : 272;
   const weekdayH = 68;
-  const gridH = 1044;
+  const gridH = isPortrait ? 1690 : 1044;
 
+  const isWeekdaySide = settings.weekdayPosition === 'side';
   const lang = getEffectiveLang(settings);
   const isAll = settings.calendarMode === 'all';
   const header = getActiveMonthHeader(year, month, settings);
   const weekdays = getOrderedWeekdays(settings.weekStartsOn);
   const grid = buildActiveMonthGrid(year, month, settings, events);
-  const numRows = grid.length / 7;
-  const cellW = (W - padX * 2) / 7;
-  const cellH = (gridH - weekdayH) / numRows;
+  const numWeeks = grid.length / 7;
+  const headerColW = isPortrait ? 188 : 228;
+  const cellW = isWeekdaySide ? (W - padX * 2 - headerColW) / numWeeks : (W - padX * 2) / 7;
+  const cellH = isWeekdaySide ? gridH / 7 : (gridH - weekdayH) / numWeeks;
   const fontStack = '"Plus Jakarta Sans", "Noto Sans Bengali", "Noto Sans Arabic", sans-serif';
 
   ctx.fillStyle = '#FFFFFF';
@@ -855,27 +959,50 @@ function renderMonthlyCanvas(
   ctx.fillText(getModeBadgeText(settings), W - padX, 104);
   ctx.textAlign = 'left';
 
-  weekdays.forEach((wd, i) => {
-    const x = padX + i * cellW;
-    const isWknd = isWeekdayWeekend(wd.index, settings);
+  if (isWeekdaySide) {
+    const wdX = isRight ? W - padX - headerColW : padX;
+    weekdays.forEach((wd, r) => {
+      const y = gridTop + r * cellH;
+      const isWknd = isWeekdayWeekend(wd.index, settings);
 
-    ctx.fillStyle = isWknd ? '#FEF2F2' : '#F1F5F9';
-    ctx.fillRect(x, gridTop, cellW, weekdayH);
-    ctx.strokeStyle = '#CBD5E1';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, gridTop, cellW, weekdayH);
+      ctx.fillStyle = isWknd ? '#FEF2F2' : '#F1F5F9';
+      ctx.fillRect(wdX, y, headerColW, cellH);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wdX, y, headerColW, cellH);
 
-    ctx.fillStyle = isWknd ? '#DC2626' : '#334155';
-    ctx.font = `700 24px ${fontStack}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(getWeekdayLabel(wd.index, settings, false), x + cellW / 2, gridTop + 44);
-  });
+      ctx.fillStyle = isWknd ? '#DC2626' : '#334155';
+      ctx.font = `700 ${isPortrait ? 22 : 24}px ${fontStack}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(getWeekdayLabel(wd.index, settings, false), wdX + headerColW / 2, y + cellH / 2 + 8);
+    });
+  } else {
+    weekdays.forEach((wd, i) => {
+      const x = padX + i * cellW;
+      const isWknd = isWeekdayWeekend(wd.index, settings);
+
+      ctx.fillStyle = isWknd ? '#FEF2F2' : '#F1F5F9';
+      ctx.fillRect(x, gridTop, cellW, weekdayH);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, gridTop, cellW, weekdayH);
+
+      ctx.fillStyle = isWknd ? '#DC2626' : '#334155';
+      ctx.font = `700 24px ${fontStack}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(getWeekdayLabel(wd.index, settings, false), x + cellW / 2, gridTop + 44);
+    });
+  }
 
   grid.forEach((day, idx) => {
-    const r = Math.floor(idx / 7);
-    const c = idx % 7;
-    const x = padX + c * cellW;
-    const y = gridTop + weekdayH + r * cellH;
+    const weekIdx = Math.floor(idx / 7);
+    const wdIdx = idx % 7;
+    const x = isWeekdaySide
+      ? isRight
+        ? padX + weekIdx * cellW
+        : padX + headerColW + weekIdx * cellW
+      : padX + wdIdx * cellW;
+    const y = isWeekdaySide ? gridTop + wdIdx * cellH : gridTop + weekdayH + weekIdx * cellH;
 
     ctx.fillStyle = !day.isCurrentMonth
       ? '#F8FAFC'
@@ -897,47 +1024,45 @@ function renderMonthlyCanvas(
         : '#0F172A';
     const primaryNum = formatNum(getPrimaryDayNumber(day, settings), lang);
 
-    if (isAll) {
-      ctx.textAlign = 'left';
-      ctx.fillStyle = primaryColor;
-      ctx.font = `700 44px ${fontStack}`;
-      ctx.fillText(primaryNum, x + 22, y + 56);
+    const bnStr = `${formatNum(day.bengali.day, lang)} ${
+      lang === 'bn' ? day.bengali.monthNameBn : day.bengali.monthNameEn
+    }`;
+    const hjStr = `${formatNum(day.hijri.day, lang)} ${
+      lang === 'bn'
+        ? day.hijri.monthNameBn
+        : lang === 'ar'
+          ? day.hijri.monthNameAr
+          : day.hijri.monthNameEn
+    }`;
 
-      ctx.textAlign = 'right';
+    const primaryX = isRight ? x + cellW - 18 : x + 18;
+    const secondaryX = isRight ? x + 16 : x + cellW - 16;
+
+    ctx.textAlign = isRight ? 'right' : 'left';
+    ctx.fillStyle = primaryColor;
+    ctx.font = `700 ${isAll ? 40 : 44}px ${fontStack}`;
+    ctx.fillText(primaryNum, primaryX, y + (isAll ? 52 : 54));
+
+    if (isAll) {
+      ctx.textAlign = isRight ? 'left' : 'right';
       ctx.fillStyle = !day.isCurrentMonth ? '#CBD5E1' : '#047857';
-      ctx.font = `600 20px ${fontStack}`;
-      const bnStr = `${formatNum(day.bengali.day, lang)} ${
-        lang === 'bn' ? day.bengali.monthNameBn : day.bengali.monthNameEn
-      }`;
-      ctx.fillText(bnStr, x + cellW - 18, y + 36);
+      ctx.font = `600 ${isPortrait ? 16 : 19}px ${fontStack}`;
+      ctx.fillText(bnStr, secondaryX, y + 32);
 
       ctx.fillStyle = !day.isCurrentMonth ? '#CBD5E1' : '#B45309';
-      ctx.font = `500 19px ${fontStack}`;
-      const hjStr = `${formatNum(day.hijri.day, lang)} ${
-        lang === 'bn'
-          ? day.hijri.monthNameBn
-          : lang === 'ar'
-            ? day.hijri.monthNameAr
-            : day.hijri.monthNameEn
-      }`;
-      ctx.fillText(hjStr, x + cellW - 18, y + 66);
-    } else {
-      ctx.textAlign = 'center';
-      ctx.fillStyle = primaryColor;
-      ctx.font = `700 58px ${fontStack}`;
-      const numY =
-        day.isCurrentMonth && day.events.length > 0 ? y + cellH * 0.48 : y + cellH * 0.58;
-      ctx.fillText(primaryNum, x + cellW / 2, numY);
+      ctx.font = `500 ${isPortrait ? 15 : 18}px ${fontStack}`;
+      ctx.fillText(hjStr, secondaryX, y + 60);
     }
 
     if (day.isCurrentMonth && day.events.length > 0) {
-      ctx.textAlign = isAll ? 'left' : 'center';
+      ctx.textAlign = isRight ? 'right' : 'left';
       ctx.fillStyle = day.hasPublicHoliday ? '#B91C1C' : '#0F766E';
-      ctx.font = `600 19px ${fontStack}`;
+      ctx.font = `600 ${isPortrait ? 17 : 19}px ${fontStack}`;
       const label = getEventTitle(day.events[0], settings);
-      const trimmed = label.length > 22 ? label.slice(0, 21) + '…' : label;
+      const maxLen = isPortrait ? 14 : 21;
+      const trimmed = label.length > maxLen ? label.slice(0, maxLen - 1) + '…' : label;
       const suffix = day.events.length > 1 ? ` +${day.events.length - 1}` : '';
-      ctx.fillText(`${trimmed}${suffix}`, isAll ? x + 20 : x + cellW / 2, y + cellH - 20);
+      ctx.fillText(`${trimmed}${suffix}`, primaryX, y + cellH - 22);
     }
   });
 
@@ -991,20 +1116,25 @@ function renderAnnualOverviewCanvas(
   settings: CalendarSettings,
   events: CalendarEvent[]
 ): HTMLCanvasElement {
-  const W = 1684;
-  const H = 2380;
+  const isPortrait = settings.pageLayout === 'portrait';
+  const effectiveSide = resolveEffectiveSideAlignment(settings);
+  const isRight = effectiveSide === 'right';
+
+  const W = isPortrait ? 1684 : 2380;
+  const H = isPortrait ? 2380 : 1684;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
   const padX = 56;
-  const headerH = 168;
-  const cols = 3;
-  const gapX = 28;
-  const gapY = 26;
+  const headerH = isPortrait ? 168 : 152;
+  const cols = isPortrait ? 3 : 4;
+  const rows = 12 / cols;
+  const gapX = 24;
+  const gapY = 22;
   const cardW = (W - padX * 2 - gapX * (cols - 1)) / cols;
-  const cardH = 480;
+  const cardH = Math.floor((H - headerH - 134 - gapY * (rows - 1)) / rows);
   const lang = getEffectiveLang(settings);
   const isAll = settings.calendarMode === 'all';
   const weekdays = getOrderedWeekdays(settings.weekStartsOn);
@@ -1102,23 +1232,28 @@ function renderAnnualOverviewCanvas(
         ctx.fillRect(cx + 2, cy + 2, cellW - 4, cellH - 4);
       }
 
-      ctx.textAlign = 'center';
       ctx.fillStyle = day.hasPublicHoliday || day.isWeekend ? '#DC2626' : '#0F172A';
       const pDay = formatNum(getPrimaryDayNumber(day, settings), lang);
 
       if (isAll) {
-        ctx.font = `700 18px ${fontStack}`;
-        ctx.fillText(pDay, cx + cellW / 2, cy + 24);
+        const px = isRight ? cx + cellW - 5 : cx + 5;
+        const sx = isRight ? cx + 5 : cx + cellW - 5;
+        ctx.textAlign = isRight ? 'right' : 'left';
+        ctx.font = `700 ${isPortrait ? 18 : 16}px ${fontStack}`;
+        ctx.fillText(pDay, px, cy + 23);
+        ctx.textAlign = isRight ? 'left' : 'right';
         ctx.fillStyle = '#047857';
-        ctx.font = `500 11px ${fontStack}`;
+        ctx.font = `500 ${isPortrait ? 11 : 10}px ${fontStack}`;
         ctx.fillText(
           `${formatNum(day.bengali.day, lang)}/${formatNum(day.hijri.day, lang)}`,
-          cx + cellW / 2,
-          cy + 42
+          sx,
+          cy + 40
         );
       } else {
-        ctx.font = `700 20px ${fontStack}`;
-        ctx.fillText(pDay, cx + cellW / 2, cy + cellH * 0.6);
+        const px = isRight ? cx + cellW - 7 : cx + 7;
+        ctx.textAlign = isRight ? 'right' : 'left';
+        ctx.font = `700 ${isPortrait ? 20 : 18}px ${fontStack}`;
+        ctx.fillText(pDay, px, cy + 24);
       }
     });
   }
@@ -1149,34 +1284,166 @@ export async function exportCalendarToPdf(
   }
 
   const header = getActiveMonthHeader(year, month, settings);
+  const orientation = settings.pageLayout;
+  const isPortrait = orientation === 'portrait';
+  const pdfW = isPortrait ? 210 : 297;
+  const pdfH = isPortrait ? 297 : 210;
 
   if (scope === 'monthly') {
     const pdf = new jsPDF({
-      orientation: 'landscape',
+      orientation,
       unit: 'mm',
       format: 'a4',
       compress: true,
     });
     const canvas = renderMonthlyCanvas(year, month, settings, events);
-    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 297, 210);
-    pdf.save(`Calendar-${header.fileTag}.pdf`);
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pdfW, pdfH);
+    pdf.save(`Calendar-${header.fileTag}-${orientation}.pdf`);
     return;
   }
 
   const pdf = new jsPDF({
-    orientation: 'portrait',
+    orientation,
     unit: 'mm',
     format: 'a4',
     compress: true,
   });
   const overviewCanvas = renderAnnualOverviewCanvas(year, settings, events);
-  pdf.addImage(overviewCanvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
+  pdf.addImage(overviewCanvas.toDataURL('image/png'), 'PNG', 0, 0, pdfW, pdfH);
 
   for (let m = 1; m <= 12; m++) {
-    pdf.addPage('a4', 'landscape');
+    pdf.addPage('a4', orientation);
     const canvas = renderMonthlyCanvas(year, m, settings, events);
-    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 297, 210);
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pdfW, pdfH);
   }
 
-  pdf.save(`Calendar-12-Month-${settings.calendarMode}-${year}.pdf`);
+  pdf.save(`Calendar-12-Month-${settings.calendarMode}-${year}-${orientation}.pdf`);
 }
+
+export async function exportCalendarToPng(
+  year: number,
+  month: number,
+  scope: ExportScope,
+  settings: CalendarSettings,
+  events: CalendarEvent[]
+): Promise<void> {
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+
+  const header = getActiveMonthHeader(year, month, settings);
+  const canvas =
+    scope === 'monthly'
+      ? renderMonthlyCanvas(year, month, settings, events)
+      : renderAnnualOverviewCanvas(year, settings, events);
+
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob((b) => resolve(b), 'image/png', 1.0)
+  );
+  if (!blob) {
+    throw new Error('Failed to generate PNG image.');
+  }
+
+  const filename =
+    scope === 'monthly'
+      ? `Calendar-${header.fileTag}-${settings.pageLayout}.png`
+      : `Calendar-12-Month-${settings.calendarMode}-${year}-${settings.pageLayout}.png`;
+  downloadBlob(blob, filename);
+}
+
+/**
+ * Prints the exact rendered calendar layout via a hidden iframe (no window.open popup).
+ */
+export async function printCalendarSheet(
+  year: number,
+  month: number,
+  scope: ExportScope,
+  settings: CalendarSettings,
+  events: CalendarEvent[]
+): Promise<void> {
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+
+  const orientation = settings.pageLayout;
+  const images: string[] = [];
+
+  if (scope === 'monthly') {
+    images.push(renderMonthlyCanvas(year, month, settings, events).toDataURL('image/png'));
+  } else {
+    images.push(renderAnnualOverviewCanvas(year, settings, events).toDataURL('image/png'));
+    for (let m = 1; m <= 12; m++) {
+      images.push(renderMonthlyCanvas(year, m, settings, events).toDataURL('image/png'));
+    }
+  }
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc) {
+    document.body.removeChild(iframe);
+    throw new Error('Unable to initialize print frame.');
+  }
+
+  const imgTags = images
+    .map(
+      (src) =>
+        `<div class="sheet"><img src="${src}" alt="Calendar sheet" /></div>`
+    )
+    .join('');
+
+  doc.open();
+  doc.write(`<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @page { size: A4 ${orientation}; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  .sheet { width: 100vw; height: 100vh; page-break-after: always; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .sheet:last-child { page-break-after: auto; }
+  img { width: 100%; height: 100%; object-fit: contain; display: block; }
+</style>
+</head>
+<body>${imgTags}</body>
+</html>`);
+  doc.close();
+
+  await new Promise<void>((resolve) => {
+    const imgs = Array.from(doc.querySelectorAll('img'));
+    let remaining = imgs.length;
+    if (remaining === 0) {
+      resolve();
+      return;
+    }
+    const done = () => {
+      remaining -= 1;
+      if (remaining <= 0) resolve();
+    };
+    imgs.forEach((img) => {
+      if (img.complete) done();
+      else {
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+      }
+    });
+  });
+
+  iframe.contentWindow?.focus();
+  iframe.contentWindow?.print();
+
+  setTimeout(() => {
+    if (iframe.parentNode) {
+      iframe.parentNode.removeChild(iframe);
+    }
+  }, 4000);
+}
+

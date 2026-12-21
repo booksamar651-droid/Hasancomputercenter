@@ -11,6 +11,7 @@ import {
   getOrderedWeekdays,
   getPrimaryDayNumber,
   getWeekdayLabel,
+  resolveEffectiveSideAlignment,
   toArabicDigits,
   toBengaliDigits,
 } from '../utils/calendarEngine';
@@ -86,11 +87,159 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
   }, [grid]);
 
   const scriptFontClass = isArabic ? 'font-arabic' : 'font-bengali';
+  const effectiveSide = resolveEffectiveSideAlignment(settings);
+  const isRight = effectiveSide === 'right';
+  const isWeekdaySide = settings.weekdayPosition === 'side';
+  const isPortrait = settings.pageLayout === 'portrait';
+  const numWeeks = Math.max(1, Math.round(grid.length / 7));
+
+  const renderDayCell = (day: EnrichedDay) => {
+    const isSelected = activeDay?.iso === day.iso;
+    const showBnMonth = day.bengali.day === 1 || day.gregorian.day === 1;
+    const showHjMonth = day.hijri.day === 1 || day.gregorian.day === 1;
+    const primaryNum = formatNum(getPrimaryDayNumber(day, settings), lang);
+
+    const primaryNumClasses = `inline-flex items-center justify-center shrink-0 tabular-nums font-bold leading-none ${scriptFontClass} ${
+      day.isToday
+        ? 'w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-emerald-700 text-white dark:bg-emerald-600'
+        : !day.isCurrentMonth
+          ? 'text-slate-400 dark:text-slate-600'
+          : day.hasPublicHoliday || day.isWeekend
+            ? 'text-rose-600 dark:text-rose-400'
+            : 'text-slate-900 dark:text-slate-100'
+    }`;
+
+    return (
+      <button
+        key={day.iso}
+        type="button"
+        onClick={() => onSelectDate(day.gregorian)}
+        className={`relative p-1.5 sm:p-2 overflow-hidden ${
+          isWeekdaySide
+            ? isPortrait
+              ? 'min-h-[84px] sm:min-h-[104px]'
+              : 'min-h-[68px] sm:min-h-[82px]'
+            : isPortrait
+              ? 'min-h-[96px] sm:min-h-[132px]'
+              : 'min-h-[78px] sm:min-h-[106px]'
+        } flex flex-col items-stretch justify-between transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 ${
+          isRight ? 'text-right' : 'text-left'
+        } ${
+          !day.isCurrentMonth
+            ? 'bg-slate-50/70 dark:bg-slate-950/40 text-slate-400 dark:text-slate-600'
+            : day.hasPublicHoliday
+              ? 'bg-rose-50/40 dark:bg-rose-950/20 hover:bg-rose-50 dark:hover:bg-rose-950/35'
+              : day.isWeekend
+                ? 'bg-amber-50/25 dark:bg-amber-950/10 hover:bg-amber-50/55 dark:hover:bg-amber-950/20'
+                : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+        } ${isSelected ? 'ring-2 ring-inset ring-emerald-700 dark:ring-emerald-500 z-10' : ''}`}
+      >
+        <div
+          className={`w-full flex items-start justify-between gap-1 ${
+            isRight ? 'flex-row-reverse' : 'flex-row'
+          }`}
+        >
+          <span
+            className={`${primaryNumClasses} ${
+              isAll ? 'text-xs sm:text-base' : 'text-sm sm:text-lg'
+            }`}
+          >
+            {primaryNum}
+          </span>
+
+          {isAll && (
+            <div
+              className={`leading-tight font-bengali min-w-0 ${
+                isRight ? 'text-left' : 'text-right'
+              }`}
+            >
+              <div
+                className={`text-[9.5px] sm:text-[11px] tabular-nums truncate ${
+                  !day.isCurrentMonth
+                    ? 'text-slate-400 dark:text-slate-600'
+                    : day.bengali.day === 1
+                      ? 'font-bold text-emerald-800 dark:text-emerald-300'
+                      : 'font-medium text-emerald-700 dark:text-emerald-400'
+                }`}
+              >
+                {formatNum(day.bengali.day, lang)}
+                {showBnMonth && (
+                  <span className="hidden sm:inline ml-0.5">
+                    {lang === 'bn'
+                      ? day.bengali.monthNameBn
+                      : day.bengali.monthNameEn.slice(0, 3)}
+                  </span>
+                )}
+              </div>
+              <div
+                className={`text-[9px] sm:text-[10.5px] tabular-nums truncate ${
+                  !day.isCurrentMonth
+                    ? 'text-slate-400 dark:text-slate-600'
+                    : day.hijri.day === 1
+                      ? 'font-bold text-amber-800 dark:text-amber-300'
+                      : 'text-amber-700/90 dark:text-amber-400/90'
+                }`}
+              >
+                {formatNum(day.hijri.day, lang)}
+                {showHjMonth && (
+                  <span className="hidden sm:inline ml-0.5">
+                    {lang === 'bn'
+                      ? day.hijri.monthNameBn.split(' ')[0]
+                      : lang === 'ar'
+                        ? day.hijri.monthNameAr.split(' ')[0]
+                        : day.hijri.monthNameEn.slice(0, 3)}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="w-full pt-1 flex flex-col justify-end">
+          {day.events.length > 0 && day.isCurrentMonth && (
+            <div className="flex flex-col gap-0.5">
+              <span
+                className={`block text-[10px] sm:text-[11px] font-medium truncate ${scriptFontClass} ${
+                  day.hasPublicHoliday
+                    ? 'text-rose-700 dark:text-rose-300'
+                    : 'text-emerald-800 dark:text-emerald-300'
+                }`}
+              >
+                {getEventTitle(day.events[0], settings)}
+              </span>
+              {day.events.length > 1 && (
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  +{day.events.length - 1}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </button>
+    );
+  };
+
+  const sideGridColsClass =
+    numWeeks === 4
+      ? isRight
+        ? 'grid-cols-[repeat(4,minmax(0,1fr))_54px] sm:grid-cols-[repeat(4,minmax(0,1fr))_88px]'
+        : 'grid-cols-[54px_repeat(4,minmax(0,1fr))] sm:grid-cols-[88px_repeat(4,minmax(0,1fr))]'
+      : numWeeks === 6
+        ? isRight
+          ? 'grid-cols-[repeat(6,minmax(0,1fr))_54px] sm:grid-cols-[repeat(6,minmax(0,1fr))_88px]'
+          : 'grid-cols-[54px_repeat(6,minmax(0,1fr))] sm:grid-cols-[88px_repeat(6,minmax(0,1fr))]'
+        : isRight
+          ? 'grid-cols-[repeat(5,minmax(0,1fr))_54px] sm:grid-cols-[repeat(5,minmax(0,1fr))_88px]'
+          : 'grid-cols-[54px_repeat(5,minmax(0,1fr))] sm:grid-cols-[88px_repeat(5,minmax(0,1fr))]';
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       {/* Main Calendar Grid */}
-      <section className="xl:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <section
+        className={`xl:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden w-full transition-all ${
+          isPortrait ? 'max-w-[720px] mx-auto xl:mx-auto' : ''
+        }`}
+      >
         {/* Month Banner */}
         <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -122,159 +271,67 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
           </div>
         </div>
 
-        {/* Weekday Headers */}
-        <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80">
-          {weekdays.map((wd) => {
-            const isWknd =
-              (settings.weekendPreset === 'fri-sat' && (wd.index === 5 || wd.index === 6)) ||
-              (settings.weekendPreset === 'sat-sun' && (wd.index === 0 || wd.index === 6)) ||
-              (settings.weekendPreset === 'fri' && wd.index === 5);
-            return (
-              <div
-                key={wd.index}
-                className={`py-2.5 text-center text-xs font-semibold ${scriptFontClass} ${
-                  isWknd
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                <span className="hidden sm:inline">{getWeekdayLabel(wd.index, settings, false)}</span>
-                <span className="sm:hidden">{getWeekdayLabel(wd.index, settings, true)}</span>
-              </div>
-            );
-          })}
-        </div>
+        {isWeekdaySide ? (
+          /* Side Weekday Layout: 7 weekday rows × week columns */
+          <div className={`grid ${sideGridColsClass} divide-x divide-y divide-slate-200 dark:divide-slate-800 border-b border-slate-200 dark:border-slate-800`}>
+            {weekdays.map((wd, wdRowIdx) => {
+              const isWknd =
+                (settings.weekendPreset === 'fri-sat' && (wd.index === 5 || wd.index === 6)) ||
+                (settings.weekendPreset === 'sat-sun' && (wd.index === 0 || wd.index === 6)) ||
+                (settings.weekendPreset === 'fri' && wd.index === 5);
 
-        {/* Calendar Grid Cells */}
-        <div className="grid grid-cols-7 divide-x divide-y divide-slate-200 dark:divide-slate-800 border-b border-slate-200 dark:border-slate-800">
-          {grid.map((day) => {
-            const isSelected = activeDay?.iso === day.iso;
-            const showBnMonth = day.bengali.day === 1 || day.gregorian.day === 1;
-            const showHjMonth = day.hijri.day === 1 || day.gregorian.day === 1;
-            const primaryNum = formatNum(getPrimaryDayNumber(day, settings), lang);
-
-            return (
-              <button
-                key={day.iso}
-                type="button"
-                onClick={() => onSelectDate(day.gregorian)}
-                className={`relative p-1.5 sm:p-2.5 min-h-[76px] sm:min-h-[108px] flex flex-col justify-between transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 ${
-                  isAll ? 'text-left' : 'text-center items-center'
-                } ${
-                  !day.isCurrentMonth
-                    ? 'bg-slate-50/70 dark:bg-slate-950/40 text-slate-400 dark:text-slate-600'
-                    : day.hasPublicHoliday
-                      ? 'bg-rose-50/50 dark:bg-rose-950/20 hover:bg-rose-50 dark:hover:bg-rose-950/35'
-                      : day.isWeekend
-                        ? 'bg-amber-50/30 dark:bg-amber-950/10 hover:bg-amber-50/60 dark:hover:bg-amber-950/20'
-                        : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                } ${
-                  isSelected
-                    ? 'ring-2 ring-inset ring-emerald-700 dark:ring-emerald-500 z-10'
-                    : ''
-                }`}
-              >
-                {isAll ? (
-                  <div className="flex items-start justify-between gap-1 w-full">
-                    <span
-                      className={`inline-flex items-center justify-center tabular-nums text-sm sm:text-lg font-bold leading-none ${scriptFontClass} ${
-                        day.isToday
-                          ? 'w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-emerald-700 text-white dark:bg-emerald-600'
-                          : !day.isCurrentMonth
-                            ? 'text-slate-400 dark:text-slate-600 pt-0.5'
-                            : day.hasPublicHoliday || day.isWeekend
-                              ? 'text-rose-600 dark:text-rose-400 pt-0.5'
-                              : 'text-slate-900 dark:text-slate-100 pt-0.5'
-                      }`}
-                    >
-                      {primaryNum}
-                    </span>
-
-                    <div className="text-right leading-tight font-bengali min-w-0">
-                      <div
-                        className={`text-[10px] sm:text-xs tabular-nums truncate ${
-                          !day.isCurrentMonth
-                            ? 'text-slate-400 dark:text-slate-600'
-                            : day.bengali.day === 1
-                              ? 'font-bold text-emerald-800 dark:text-emerald-300'
-                              : 'font-medium text-emerald-700 dark:text-emerald-400'
-                        }`}
-                      >
-                        {formatNum(day.bengali.day, lang)}
-                        {showBnMonth && (
-                          <span className="hidden sm:inline ml-0.5">
-                            {lang === 'bn'
-                              ? day.bengali.monthNameBn
-                              : day.bengali.monthNameEn.slice(0, 3)}
-                          </span>
-                        )}
-                      </div>
-                      <div
-                        className={`text-[10px] sm:text-[11px] tabular-nums truncate ${
-                          !day.isCurrentMonth
-                            ? 'text-slate-400 dark:text-slate-600'
-                            : day.hijri.day === 1
-                              ? 'font-bold text-amber-800 dark:text-amber-300'
-                              : 'text-amber-700/90 dark:text-amber-400/90'
-                        }`}
-                      >
-                        {formatNum(day.hijri.day, lang)}
-                        {showHjMonth && (
-                          <span className="hidden sm:inline ml-0.5">
-                            {lang === 'bn'
-                              ? day.hijri.monthNameBn.split(' ')[0]
-                              : lang === 'ar'
-                                ? day.hijri.monthNameAr.split(' ')[0]
-                                : day.hijri.monthNameEn.slice(0, 3)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex-1 flex items-center justify-center w-full">
-                    <span
-                      className={`inline-flex items-center justify-center tabular-nums text-lg sm:text-2xl font-bold leading-none ${scriptFontClass} ${
-                        day.isToday
-                          ? 'w-9 h-9 sm:w-11 sm:h-11 rounded-lg bg-emerald-700 text-white dark:bg-emerald-600'
-                          : !day.isCurrentMonth
-                            ? 'text-slate-300 dark:text-slate-700'
-                            : day.hasPublicHoliday || day.isWeekend
-                              ? 'text-rose-600 dark:text-rose-400'
-                              : 'text-slate-900 dark:text-slate-100'
-                      }`}
-                    >
-                      {primaryNum}
-                    </span>
-                  </div>
-                )}
-
-                {/* Event label */}
-                <div className="w-full mt-1">
-                  {day.events.length > 0 && day.isCurrentMonth && (
-                    <div className="flex flex-col gap-0.5">
-                      <span
-                        className={`block text-[10px] sm:text-[11px] font-medium truncate ${scriptFontClass} ${
-                          day.hasPublicHoliday
-                            ? 'text-rose-700 dark:text-rose-300'
-                            : 'text-emerald-800 dark:text-emerald-300'
-                        }`}
-                      >
-                        {getEventTitle(day.events[0], settings)}
-                      </span>
-                      {day.events.length > 1 && (
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
-                          +{day.events.length - 1}
-                        </span>
-                      )}
-                    </div>
-                  )}
+              const headerCell = (
+                <div
+                  key={`wd-${wd.index}`}
+                  className={`px-1 sm:px-2 flex items-center justify-center text-center text-[11px] sm:text-xs font-bold ${scriptFontClass} ${
+                    isWknd
+                      ? 'bg-rose-50/90 dark:bg-rose-950/35 text-rose-600 dark:text-rose-400'
+                      : 'bg-slate-50 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  <span className="hidden sm:inline">{getWeekdayLabel(wd.index, settings, false)}</span>
+                  <span className="sm:hidden">{getWeekdayLabel(wd.index, settings, true)}</span>
                 </div>
-              </button>
-            );
-          })}
-        </div>
+              );
 
+              const weekCells = Array.from({ length: numWeeks }, (_, w) =>
+                renderDayCell(grid[w * 7 + wdRowIdx])
+              );
+
+              return isRight ? [...weekCells, headerCell] : [headerCell, ...weekCells];
+            })}
+          </div>
+        ) : (
+          <>
+            {/* Top Weekday Headers */}
+            <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80">
+              {weekdays.map((wd) => {
+                const isWknd =
+                  (settings.weekendPreset === 'fri-sat' && (wd.index === 5 || wd.index === 6)) ||
+                  (settings.weekendPreset === 'sat-sun' && (wd.index === 0 || wd.index === 6)) ||
+                  (settings.weekendPreset === 'fri' && wd.index === 5);
+                return (
+                  <div
+                    key={wd.index}
+                    className={`py-2.5 text-center text-xs font-semibold ${scriptFontClass} ${
+                      isWknd
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    <span className="hidden sm:inline">{getWeekdayLabel(wd.index, settings, false)}</span>
+                    <span className="sm:hidden">{getWeekdayLabel(wd.index, settings, true)}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Calendar Grid Cells */}
+            <div className="grid grid-cols-7 divide-x divide-y divide-slate-200 dark:divide-slate-800 border-b border-slate-200 dark:border-slate-800">
+              {grid.map((day) => renderDayCell(day))}
+            </div>
+          </>
+        )}
         {/* Copy Month Dates Bar */}
         <MonthCopyBar grid={grid} settings={settings} />
 
@@ -283,9 +340,13 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
           {isAll ? (
             <>
               <span className="font-medium text-slate-900 dark:text-slate-200">Date key:</span>
-              <span>Top-left = Gregorian</span>
-              <span className="text-emerald-700 dark:text-emerald-400 font-medium">Top-right (top) = Bengali</span>
-              <span className="text-amber-700 dark:text-amber-400 font-medium">Top-right (bottom) = Hijri</span>
+              <span>{isRight ? 'Top-right = Gregorian' : 'Top-left = Gregorian'}</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                {isRight ? 'Left (top) = Bengali' : 'Right (top) = Bengali'}
+              </span>
+              <span className="text-amber-700 dark:text-amber-400 font-medium">
+                {isRight ? 'Left (bottom) = Hijri' : 'Right (bottom) = Hijri'}
+              </span>
               <span className="text-rose-600 dark:text-rose-400 font-medium">Crimson = Weekend / Holiday</span>
             </>
           ) : (
@@ -305,6 +366,10 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
               </span>
             </>
           )}
+          <span className="ml-auto font-medium text-slate-500 dark:text-slate-400">
+            {isPortrait ? 'Portrait' : 'Landscape'} · Days: {isWeekdaySide ? 'Side' : 'Top'} ·{' '}
+            {isRight ? 'Right' : 'Left'} ({settings.languageDirection === 'auto' ? 'Auto' : 'Manual'})
+          </span>
         </div>
       </section>
 

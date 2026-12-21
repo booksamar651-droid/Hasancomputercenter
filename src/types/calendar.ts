@@ -43,6 +43,11 @@ export type CalendarLocationId =
   | 'uk-europe'
   | 'usa-canada';
 
+export type PageLayout = 'portrait' | 'landscape';
+export type WeekdayPosition = 'top' | 'side';
+export type SideAlignment = 'left' | 'right';
+export type LanguageDirection = 'auto' | 'manual';
+
 export interface CalendarSettings {
   locationId: CalendarLocationId;
   locationLabel: string;
@@ -56,6 +61,10 @@ export interface CalendarSettings {
   weekendPreset: WeekendPreset;
   weekStartsOn: 0 | 6; // 0 = Sunday, 6 = Saturday
   theme: 'light' | 'dark';
+  pageLayout: PageLayout;
+  weekdayPosition: WeekdayPosition;
+  sideAlignment: SideAlignment;
+  languageDirection: LanguageDirection;
 }
 
 export interface CalendarEvent {

@@ -4,6 +4,7 @@ import { CalendarSettings, EnrichedDay } from '../types/calendar';
 import {
   GREGORIAN_MONTHS,
   getOrderedWeekdays,
+  resolveEffectiveSideAlignment,
   toArabicDigits,
   toBengaliDigits,
 } from '../utils/calendarEngine';
@@ -29,7 +30,7 @@ export function buildMonthCopyText(
   const weekdays = getOrderedWeekdays(settings.weekStartsOn);
 
   let titleLine = '';
-  let weekdayLine = '';
+  let weekdayLabels: string[] = [];
 
   if (script === 'bengali') {
     const startBn = first.bengali;
@@ -41,7 +42,7 @@ export function buildMonthCopyText(
           ? `${startBn.monthNameBn} - ${endBn.monthNameBn} ${toBengaliDigits(startBn.year)}`
           : `${startBn.monthNameBn} ${toBengaliDigits(startBn.year)} - ${endBn.monthNameBn} ${toBengaliDigits(endBn.year)}`;
     titleLine = `বাংলা তারিখ — ${span}`;
-    weekdayLine = weekdays.map((w) => w.shortBn).join('\t');
+    weekdayLabels = weekdays.map((w) => w.shortBn);
   } else if (script === 'english') {
     const startG = first.gregorian;
     const endG = last.gregorian;
@@ -54,7 +55,7 @@ export function buildMonthCopyText(
           ? `${startM} - ${endM} ${startG.year}`
           : `${startM} ${startG.year} - ${endM} ${endG.year}`;
     titleLine = `English Date — ${span}`;
-    weekdayLine = weekdays.map((w) => w.shortEn).join('\t');
+    weekdayLabels = weekdays.map((w) => w.shortEn);
   } else {
     const startH = first.hijri;
     const endH = last.hijri;
@@ -65,23 +66,39 @@ export function buildMonthCopyText(
           ? `${startH.monthNameAr} - ${endH.monthNameAr} ${toArabicDigits(startH.year)} هـ`
           : `${startH.monthNameAr} ${toArabicDigits(startH.year)} - ${endH.monthNameAr} ${toArabicDigits(endH.year)} هـ`;
     titleLine = `التاريخ الهجري — ${span}`;
-    weekdayLine = weekdays.map((w) => w.shortAr).join('\t');
+    weekdayLabels = weekdays.map((w) => w.shortAr);
   }
 
-  const rows: string[] = [titleLine, weekdayLine];
+  const activeWeeks: EnrichedDay[][] = [];
   const weekCount = Math.ceil(grid.length / 7);
-
   for (let r = 0; r < weekCount; r++) {
     const slice = grid.slice(r * 7, r * 7 + 7);
-    if (!slice.some((d) => d.isCurrentMonth)) continue;
+    if (slice.some((d) => d.isCurrentMonth)) {
+      activeWeeks.push(slice);
+    }
+  }
 
-    const cells = slice.map((d) => {
-      if (!d.isCurrentMonth) return '';
-      if (script === 'bengali') return toBengaliDigits(d.bengali.day);
-      if (script === 'english') return String(d.gregorian.day);
-      return toArabicDigits(d.hijri.day);
-    });
-    rows.push(cells.join('\t'));
+  const formatCell = (d?: EnrichedDay): string => {
+    if (!d || !d.isCurrentMonth) return '';
+    if (script === 'bengali') return toBengaliDigits(d.bengali.day);
+    if (script === 'english') return String(d.gregorian.day);
+    return toArabicDigits(d.hijri.day);
+  };
+
+  const rows: string[] = [titleLine];
+
+  if (settings.weekdayPosition === 'side') {
+    const isRight = resolveEffectiveSideAlignment(settings) === 'right';
+    for (let wdRowIdx = 0; wdRowIdx < 7; wdRowIdx++) {
+      const wdLabel = weekdayLabels[wdRowIdx];
+      const weekCells = activeWeeks.map((week) => formatCell(week[wdRowIdx]));
+      rows.push((isRight ? [...weekCells, wdLabel] : [wdLabel, ...weekCells]).join('\t'));
+    }
+  } else {
+    rows.push(weekdayLabels.join('\t'));
+    for (const week of activeWeeks) {
+      rows.push(week.map((d) => formatCell(d)).join('\t'));
+    }
   }
 
   return rows.join('\n');

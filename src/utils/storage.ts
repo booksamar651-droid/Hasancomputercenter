@@ -24,6 +24,10 @@ export const DEFAULT_SETTINGS: CalendarSettings = {
   weekendPreset: AUTO_LOCATION.weekendPreset,
   weekStartsOn: 0,
   theme: 'light',
+  pageLayout: 'landscape',
+  weekdayPosition: 'top',
+  sideAlignment: 'left',
+  languageDirection: 'auto',
 };
 
 export function loadSettings(): CalendarSettings {
@@ -96,6 +100,10 @@ export function loadSettings(): CalendarSettings {
           : locPreset.weekendPreset,
       weekStartsOn: parsed.weekStartsOn === 6 ? 6 : 0,
       theme: parsed.theme === 'dark' ? 'dark' : 'light',
+      pageLayout: parsed.pageLayout === 'portrait' ? 'portrait' : 'landscape',
+      weekdayPosition: parsed.weekdayPosition === 'side' ? 'side' : 'top',
+      sideAlignment: parsed.sideAlignment === 'right' ? 'right' : 'left',
+      languageDirection: parsed.languageDirection === 'manual' ? 'manual' : 'auto',
     };
   } catch {
     return DEFAULT_SETTINGS;

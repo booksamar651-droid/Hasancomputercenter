@@ -21,7 +21,11 @@ import {
   CalendarSettings,
   EnrichedDay,
   HijriCalendarSystem,
+  LanguageDirection,
+  PageLayout,
+  SideAlignment,
   SimpleDate,
+  WeekdayPosition,
   WeekendPreset,
 } from './types/calendar';
 import { DesignItem, SiteData, SiteSection } from './types/site';
@@ -35,6 +39,7 @@ import {
   getTodaySimpleDate,
   gregorianToBengali,
   gregorianToHijri,
+  resolveEffectiveSideAlignment,
   toArabicDigits,
   toBengaliDigits,
 } from './utils/calendarEngine';
@@ -904,6 +909,146 @@ export default function App() {
                       </select>
                     </div>
                   </div>
+
+                  {/* Calendar Design Controls */}
+                  <div className="sm:col-span-2 lg:col-span-5 pt-3 mt-1 border-t border-slate-200 dark:border-slate-800">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                      <span className="font-bold text-slate-800 dark:text-slate-100 text-xs">
+                        Calendar Design Controls (ক্যালেন্ডার ডিজাইন ও লেআউট)
+                      </span>
+                      <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                        Active:{' '}
+                        {settings.pageLayout === 'portrait' ? 'Portrait' : 'Landscape'} · Days:{' '}
+                        {settings.weekdayPosition === 'side' ? 'Side' : 'Top'} ·{' '}
+                        {resolveEffectiveSideAlignment(settings) === 'right'
+                          ? 'Right Side'
+                          : 'Left Side'}{' '}
+                        ({settings.languageDirection === 'auto' ? 'Auto' : 'Manual'})
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {/* Page Layout */}
+                      <div>
+                        <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Page Layout (পৃষ্ঠার মাপ)
+                        </label>
+                        <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                          {(
+                            [
+                              { id: 'portrait', label: 'Portrait' },
+                              { id: 'landscape', label: 'Landscape' },
+                            ] as { id: PageLayout; label: string }[]
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updateSettings({ pageLayout: opt.id })}
+                              className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap font-bengali ${
+                                settings.pageLayout === opt.id
+                                  ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Day Name Position (Weekday Headers) */}
+                      <div>
+                        <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Day Name (বারের নাম)
+                        </label>
+                        <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                          {(
+                            [
+                              { id: 'top', label: 'Top (উপরে)' },
+                              { id: 'side', label: 'Side (পাশে)' },
+                            ] as { id: WeekdayPosition; label: string }[]
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updateSettings({ weekdayPosition: opt.id })}
+                              className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap font-bengali ${
+                                settings.weekdayPosition === opt.id
+                                  ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Language Direction */}
+                      <div>
+                        <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Language Direction (ভাষার দিক)
+                        </label>
+                        <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                          {(
+                            [
+                              { id: 'auto', label: 'Auto (স্বয়ংক্রিয়)' },
+                              { id: 'manual', label: 'Manual (নিজস্ব)' },
+                            ] as { id: LanguageDirection; label: string }[]
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updateSettings({ languageDirection: opt.id })}
+                              className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap font-bengali ${
+                                settings.languageDirection === opt.id
+                                  ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Side Alignment */}
+                      <div>
+                        <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Side Alignment (ডান / বাঁ পাশ)
+                        </label>
+                        <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                          {(
+                            [
+                              { id: 'left', label: 'Left (বাঁ পাশে)' },
+                              { id: 'right', label: 'Right (ডান পাশে)' },
+                            ] as { id: SideAlignment; label: string }[]
+                          ).map((opt) => {
+                            const active = resolveEffectiveSideAlignment(settings) === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  updateSettings({
+                                    languageDirection: 'manual',
+                                    sideAlignment: opt.id,
+                                  })
+                                }
+                                className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap font-bengali ${
+                                  active
+                                    ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
+                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -1044,6 +1189,7 @@ export default function App() {
         defaultScope={activeView === 'annual' ? 'annual' : 'monthly'}
         settings={settings}
         events={events}
+        onUpdateSettings={updateSettings}
         onClose={() => setExportModalOpen(false)}
         onExportComplete={showToast}
       />

@@ -898,3 +898,18 @@ export function getOrderedWeekdays(weekStartsOn: 0 | 6) {
   }
   return list;
 }
+
+/**
+ * Resolves the effective side alignment for dates inside each calendar cell.
+ * In Auto mode: Arabic/Urdu calendar aligns right; English, Bengali, and combined align left.
+ * In Manual mode: uses the user's explicit sideAlignment choice.
+ */
+export function resolveEffectiveSideAlignment(
+  settings: Pick<CalendarSettings, 'calendarMode' | 'languageDirection' | 'sideAlignment'>
+): 'left' | 'right' {
+  if (settings.languageDirection === 'manual') {
+    return settings.sideAlignment === 'right' ? 'right' : 'left';
+  }
+  return settings.calendarMode === 'arabic' ? 'right' : 'left';
+}
+
