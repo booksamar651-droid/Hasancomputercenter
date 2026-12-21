@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { MessageCircle, ShoppingBag, Trash2, X } from 'lucide-react';
 import { DesignItem, SiteData } from '../types/site';
 import { buildWhatsAppUrl } from '../utils/siteStorage';
+import { useLanguage } from '../i18n/LanguageContext';
+import { interpolate } from '../i18n/translations';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -24,6 +26,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onClearCart,
   onOrderComplete,
 }) => {
+  const { t } = useLanguage();
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -103,13 +106,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Design Cart ({items.length})
+              {t.store.cartTitle} ({items.length})
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close cart"
+            aria-label={t.common.close}
             className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -120,10 +123,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           {items.length === 0 ? (
             <div className="py-12 text-center space-y-2">
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                Your design cart is empty
+                {t.store.cartEmpty}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-bengali">
-                ডিজাইন স্টোর থেকে পছন্দের ফাইল বেছে নিন।
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {t.store.cartEmptySub}
               </p>
             </div>
           ) : (
@@ -186,6 +189,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               />
               <input
                 type="tel"
+                dir="ltr"
                 required
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
@@ -195,9 +199,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </div>
 
             <div className="flex items-center justify-between text-sm font-bold text-slate-900 dark:text-slate-100">
-              <span>Total Payable</span>
+              <span>{t.store.totalPayable}</span>
               <span className="text-lg tabular-nums text-emerald-700 dark:text-emerald-400">
-                {subtotal === 0 ? 'FREE' : `₹${subtotal}`}
+                {subtotal === 0 ? t.common.free : `₹${subtotal}`}
               </span>
             </div>
 
@@ -206,7 +210,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>Order via WhatsApp ({siteData.profile.phone})</span>
+              <span>{interpolate(t.store.orderViaWhatsApp, { phone: siteData.profile.phone })}</span>
             </button>
           </form>
         )}

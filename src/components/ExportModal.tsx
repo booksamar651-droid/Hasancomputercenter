@@ -39,6 +39,9 @@ import {
   exportCalendarToSvg,
   printCalendarSheet,
 } from '../utils/exporters';
+import { DesignCustomizationPanel } from './DesignCustomizationPanel';
+import { useLanguage } from '../i18n/LanguageContext';
+import { interpolate } from '../i18n/translations';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -48,6 +51,7 @@ interface ExportModalProps {
   defaultScope: ExportScope;
   settings: CalendarSettings;
   events: CalendarEvent[];
+  brandName?: string;
   onUpdateSettings?: (patch: Partial<CalendarSettings>) => void;
   onClose: () => void;
   onExportComplete: (message: string) => void;
@@ -68,10 +72,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   defaultScope,
   settings,
   events,
+  brandName,
   onUpdateSettings,
   onClose,
   onExportComplete,
 }) => {
+  const { t } = useLanguage();
   const [scope, setScope] = useState<ExportScope>(defaultScope);
   const [exportMode, setExportMode] = useState<CalendarDisplayMode>(settings.calendarMode);
   const [pageLayout, setPageLayout] = useState<PageLayout>(settings.pageLayout);
@@ -141,6 +147,17 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const effectiveSide = resolveEffectiveSideAlignment(effectiveSettings);
   const isRight = effectiveSide === 'right';
   const scriptFontClass = exportMode === 'arabic' ? 'font-arabic' : 'font-bengali';
+  const fontSizes = effectiveSettings.fontSizes;
+  const tpl = effectiveSettings.templateTheme;
+  const useTpl = Boolean(tpl?.active);
+  const effectiveFontClass =
+    useTpl && tpl.fontStyle === 'serif' ? 'font-serif' : scriptFontClass;
+  const hasBgImage = Boolean(useTpl && tpl.imageDataUrl && tpl.bgOpacity > 0);
+  const previewPrimaryPx = Math.max(7.5, Math.round(fontSizes.gregorian * 0.62 * 10) / 10);
+  const previewBnPx = Math.max(5.5, Math.round(fontSizes.bengali * 0.62 * 10) / 10);
+  const previewHjPx = Math.max(5.5, Math.round(fontSizes.hijri * 0.62 * 10) / 10);
+  const previewWdPx = Math.max(7, Math.round(fontSizes.weekday * 0.72 * 10) / 10);
+  const previewHolPx = Math.max(5.5, Math.round(fontSizes.holiday * 0.62 * 10) / 10);
 
   const header = useMemo(
     () => getActiveMonthHeader(targetYear, targetMonth, effectiveSettings),
@@ -166,7 +183,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setExportError(null);
     setBusyFormat('xlsx');
     try {
-      await exportCalendarToExcel(targetYear, targetMonth, scope, effectiveSettings, events);
+      await exportCalendarToExcel(targetYear, targetMonth, scope, effectiveSettings, events, brandName);
       onExportComplete(
         scope === 'monthly'
           ? `Downloaded Excel calendar (.xlsx) for ${header.title} (${layoutTag}).`
@@ -184,7 +201,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setExportError(null);
     setBusyFormat('pdf');
     try {
-      await exportCalendarToPdf(targetYear, targetMonth, scope, effectiveSettings, events);
+      await exportCalendarToPdf(targetYear, targetMonth, scope, effectiveSettings, events, brandName);
       onExportComplete(
         scope === 'monthly'
           ? `Downloaded PDF wall calendar (.pdf) for ${header.title} (${layoutTag}).`
@@ -202,7 +219,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setExportError(null);
     setBusyFormat('png');
     try {
-      await exportCalendarToPng(targetYear, targetMonth, scope, effectiveSettings, events);
+      await exportCalendarToPng(targetYear, targetMonth, scope, effectiveSettings, events, brandName);
       onExportComplete(
         scope === 'monthly'
           ? `Downloaded PNG image (.png) for ${header.title} (${layoutTag}).`
@@ -220,7 +237,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setExportError(null);
     setBusyFormat('svg');
     try {
-      exportCalendarToSvg(targetYear, targetMonth, scope, effectiveSettings, events);
+      exportCalendarToSvg(targetYear, targetMonth, scope, effectiveSettings, events, brandName);
       onExportComplete(
         scope === 'monthly'
           ? `Downloaded vector SVG calendar (.svg) for ${header.title} (${layoutTag}).`
@@ -238,7 +255,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setExportError(null);
     setBusyFormat('print');
     try {
-      await printCalendarSheet(targetYear, targetMonth, scope, effectiveSettings, events);
+      await printCalendarSheet(targetYear, targetMonth, scope, effectiveSettings, events, brandName);
       onExportComplete(`Opened print preview for ${scope === 'monthly' ? header.title : header.annualTitle} (${layoutTag}).`);
     } catch (err) {
       setExportError(err instanceof Error ? err.message : 'Failed to prepare print view.');
@@ -258,16 +275,16 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div>
             <h2 id="export-modal-title" className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Export &amp; Print Wall Calendar
+              {t.uiExtra.exportModalTitle}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Customize Portrait/Landscape layout, Day Name Position, and Alignment with live preview for PDF, PNG, SVG, Print &amp; Excel.
+              {t.uiExtra.exportModalDesc}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close export modal"
+            aria-label={t.common.close}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="w-4 h-4" />
@@ -285,7 +302,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                Calendar Style
+                {t.uiExtra.calendarStyleLabel}
               </p>
               <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
                 {MODE_OPTIONS.map((opt) => (
@@ -301,7 +318,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
-                    {opt.label}
+                    {opt.id === 'all'
+                      ? t.calendar.modeAll
+                      : opt.id === 'english'
+                        ? t.calendar.modeEnglish
+                        : opt.id === 'bengali'
+                          ? t.calendar.modeBengali
+                          : t.calendar.modeArabic}
                   </button>
                 ))}
               </div>
@@ -309,7 +332,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
             <div>
               <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                Export Range
+                {t.uiExtra.exportRangeLabel}
               </p>
               <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
                 <button
@@ -321,7 +344,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
-                  1 Month ({header.monthOnly})
+                  {interpolate(t.uiExtra.exportRangeMonthly, { month: header.monthOnly })}
                 </button>
                 <button
                   type="button"
@@ -332,30 +355,30 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
-                  12 Months ({formatNum(targetYear, lang)})
+                  {interpolate(t.uiExtra.exportRangeAnnual, { year: formatNum(targetYear, lang) })}
                 </button>
               </div>
             </div>
           </div>
 
-          {/* 4 New Design Controls */}
+          {/* 4 Design Controls */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
             <div>
               <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Page Layout (পৃষ্ঠার মাপ)
+                {t.calendar.pageLayout}
               </p>
               <div className="grid grid-cols-2 gap-1 p-0.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700">
                 {(
                   [
-                    { id: 'portrait', label: 'Portrait (লম্বালম্বি)' },
-                    { id: 'landscape', label: 'Landscape (আড়াআড়ি)' },
+                    { id: 'portrait', label: t.calendar.portrait },
+                    { id: 'landscape', label: t.calendar.landscape },
                   ] as { id: PageLayout; label: string }[]
                 ).map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => applyDesignPatch({ pageLayout: opt.id })}
-                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-md transition-colors font-bengali cursor-pointer ${
+                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
                       pageLayout === opt.id
                         ? 'bg-emerald-700 text-white'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -369,20 +392,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
             <div>
               <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Day Name Position (বারের নাম)
+                {t.calendar.dayNamePos}
               </p>
               <div className="grid grid-cols-2 gap-1 p-0.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700">
                 {(
                   [
-                    { id: 'top', label: 'Top (উপরে)' },
-                    { id: 'side', label: 'Side (পাশে)' },
+                    { id: 'top', label: t.calendar.top },
+                    { id: 'side', label: t.calendar.side },
                   ] as { id: WeekdayPosition; label: string }[]
                 ).map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => applyDesignPatch({ weekdayPosition: opt.id })}
-                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-md transition-colors font-bengali cursor-pointer ${
+                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
                       weekdayPosition === opt.id
                         ? 'bg-emerald-700 text-white'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -396,20 +419,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
             <div>
               <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Language Direction (ভাষার দিক)
+                {t.calendar.langDir}
               </p>
               <div className="grid grid-cols-2 gap-1 p-0.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700">
                 {(
                   [
-                    { id: 'auto', label: 'Auto (স্বয়ংক্রিয়)' },
-                    { id: 'manual', label: 'Manual (নিজস্ব)' },
+                    { id: 'auto', label: t.calendar.auto },
+                    { id: 'manual', label: t.calendar.manual },
                   ] as { id: LanguageDirection; label: string }[]
                 ).map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => applyDesignPatch({ languageDirection: opt.id })}
-                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-md transition-colors font-bengali cursor-pointer ${
+                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
                       languageDirection === opt.id
                         ? 'bg-emerald-700 text-white'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -423,13 +446,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
             <div>
               <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Side Alignment ({languageDirection === 'auto' ? `Auto: ${isRight ? 'Right' : 'Left'}` : 'Manual'})
+                {t.calendar.sideAlign} ({languageDirection === 'auto' ? `${t.calendar.auto}: ${isRight ? t.calendar.right : t.calendar.left}` : t.calendar.manual})
               </p>
               <div className="grid grid-cols-2 gap-1 p-0.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700">
                 {(
                   [
-                    { id: 'left', label: 'Left (বাঁ পাশে)' },
-                    { id: 'right', label: 'Right (ডান পাশে)' },
+                    { id: 'left', label: t.calendar.left },
+                    { id: 'right', label: t.calendar.right },
                   ] as { id: SideAlignment; label: string }[]
                 ).map((opt) => (
                   <button
@@ -438,7 +461,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     onClick={() =>
                       applyDesignPatch({ languageDirection: 'manual', sideAlignment: opt.id })
                     }
-                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-md transition-colors font-bengali cursor-pointer ${
+                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
                       effectiveSide === opt.id
                         ? 'bg-emerald-700 text-white'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -451,147 +474,289 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             </div>
           </div>
 
+          {/* Font Size & Template Match Compact Controls */}
+          {onUpdateSettings && (
+            <DesignCustomizationPanel
+              settings={effectiveSettings}
+              onUpdateSettings={onUpdateSettings}
+              compact
+            />
+          )}
+
           {/* Live Calendar-Grid Layout Preview */}
           <div className="flex justify-center">
             <div
-              className={`rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white text-slate-900 w-full transition-all ${
+              style={
+                useTpl
+                  ? {
+                      borderColor: tpl.gridBorder,
+                      borderWidth: `${tpl.borderWidth}px`,
+                      backgroundColor: tpl.gridBg,
+                    }
+                  : undefined
+              }
+              className={`${
+                useTpl
+                  ? tpl.borderStyle === 'sharp'
+                    ? 'rounded-none'
+                    : tpl.borderStyle === 'card'
+                      ? 'rounded-2xl shadow-sm'
+                      : 'rounded-xl'
+                  : 'rounded-xl border border-slate-200 dark:border-slate-800 bg-white'
+              } overflow-hidden text-slate-900 w-full transition-all border ${
                 isPortrait ? 'max-w-[390px]' : 'max-w-full'
               }`}
             >
-              <div className="px-3.5 py-2.5 bg-slate-900 text-white border-b-2 border-emerald-700 flex items-center justify-between gap-2">
+              <div
+                style={
+                  useTpl
+                    ? {
+                        backgroundColor:
+                          tpl.headerStyle === 'solid' ? tpl.headerBg : tpl.gridBg,
+                        color:
+                          tpl.headerStyle === 'solid' ? tpl.headerText : tpl.primaryText,
+                        borderBottom: `2px solid ${tpl.headerAccent}`,
+                      }
+                    : undefined
+                }
+                className={`px-3.5 py-2.5 flex items-center justify-between gap-2 ${
+                  useTpl ? '' : 'bg-slate-900 text-white border-b-2 border-emerald-700'
+                }`}
+              >
                 <div className="min-w-0">
-                  <div className={`text-xs font-bold truncate ${scriptFontClass}`}>
+                  <div className={`text-xs font-bold truncate ${effectiveFontClass}`}>
                     {scope === 'monthly' ? header.title : header.annualTitle}
                   </div>
-                  <div className={`text-[10px] text-emerald-200 truncate ${scriptFontClass}`}>
+                  <div
+                    style={
+                      useTpl
+                        ? {
+                            color:
+                              tpl.headerStyle === 'solid' ? tpl.headerText : tpl.primaryText,
+                            opacity: 0.85,
+                          }
+                        : undefined
+                    }
+                    className={`text-[10px] truncate ${effectiveFontClass} ${
+                      useTpl ? '' : 'text-emerald-200'
+                    }`}
+                  >
                     {scope === 'monthly' ? header.subtitle : header.annualSubtitle}
                   </div>
                 </div>
-                <span className="text-[10px] text-slate-300 font-medium whitespace-nowrap shrink-0">
+                <span
+                  style={
+                    useTpl
+                      ? {
+                          color:
+                            tpl.headerStyle === 'solid' ? tpl.headerText : tpl.primaryText,
+                          opacity: 0.78,
+                        }
+                      : undefined
+                  }
+                  className={`text-[10px] font-medium whitespace-nowrap shrink-0 ${
+                    useTpl ? '' : 'text-slate-300'
+                  }`}
+                >
                   {layoutTag}
                 </span>
               </div>
 
               {scope === 'monthly' ? (
-                <div className="p-2.5">
-                  {(() => {
-                    const numWeeks = Math.max(1, Math.round(previewGrid.length / 7));
-                    const renderPreviewCell = (day: (typeof previewGrid)[number]) => {
-                      const pNum = formatNum(getPrimaryDayNumber(day, effectiveSettings), lang);
-                      const numColor = !day.isCurrentMonth
-                        ? 'text-slate-300'
-                        : day.hasPublicHoliday || day.isWeekend
-                          ? 'text-rose-600'
-                          : 'text-slate-900';
+                <div className="relative p-2.5 overflow-hidden">
+                  {hasBgImage && tpl.imageDataUrl && (
+                    <img
+                      src={tpl.imageDataUrl}
+                      alt=""
+                      aria-hidden="true"
+                      style={{ opacity: tpl.bgOpacity }}
+                      className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover z-0"
+                    />
+                  )}
+                  <div className="relative z-10">
+                    {(() => {
+                      const numWeeks = Math.max(1, Math.round(previewGrid.length / 7));
+                      const renderPreviewCell = (day: (typeof previewGrid)[number]) => {
+                        const pNum = formatNum(getPrimaryDayNumber(day, effectiveSettings), lang);
+                        const numColor = !day.isCurrentMonth
+                          ? 'text-slate-300'
+                          : day.hasNonIslamicHoliday
+                            ? 'text-rose-600'
+                            : day.hasIslamicHoliday
+                              ? 'text-emerald-700'
+                              : day.isWeekend
+                                ? 'text-rose-600'
+                                : useTpl
+                                  ? ''
+                                  : 'text-slate-900';
 
-                      return (
-                        <div
-                          key={day.iso}
-                          className={`p-1 overflow-hidden border-r border-b border-slate-200 ${
-                            isWeekdaySide
-                              ? isPortrait
-                                ? 'min-h-[34px]'
-                                : 'min-h-[28px]'
-                              : isPortrait
-                                ? 'min-h-[44px]'
-                                : 'min-h-[38px]'
-                          } flex flex-col justify-between ${
-                            !day.isCurrentMonth
-                              ? 'bg-slate-50 text-slate-300'
-                              : day.hasPublicHoliday
-                                ? 'bg-rose-50/40'
-                                : day.isWeekend
-                                  ? 'bg-amber-50/30'
-                                  : 'bg-white'
-                          }`}
-                        >
+                        return (
                           <div
-                            className={`w-full flex items-start justify-between gap-0.5 leading-none ${
-                              isRight ? 'flex-row-reverse' : 'flex-row'
+                            key={day.iso}
+                            style={{
+                              minHeight: `${Math.max(
+                                isWeekdaySide ? (isPortrait ? 34 : 28) : isPortrait ? 44 : 38,
+                                Math.ceil(previewPrimaryPx + (isAll ? previewBnPx + previewHjPx : 0) + previewHolPx + 10)
+                              )}px`,
+                              borderColor: useTpl ? tpl.gridBorder : undefined,
+                              borderRightWidth: useTpl ? `${tpl.borderWidth}px` : undefined,
+                              borderBottomWidth: useTpl ? `${tpl.borderWidth}px` : undefined,
+                            }}
+                            className={`p-1 overflow-hidden border-r border-b border-slate-200 flex flex-col justify-between ${
+                              !day.isCurrentMonth
+                                ? hasBgImage
+                                  ? 'bg-slate-50/45 text-slate-300'
+                                  : 'bg-slate-50 text-slate-300'
+                                : day.hasNonIslamicHoliday
+                                  ? 'bg-rose-50/75'
+                                  : day.hasIslamicHoliday
+                                    ? 'bg-emerald-50/75'
+                                    : day.isWeekend
+                                      ? 'bg-amber-50/35'
+                                      : hasBgImage
+                                        ? 'bg-transparent'
+                                        : 'bg-white'
                             }`}
                           >
-                            <span
-                              className={`text-[9.5px] font-bold tabular-nums shrink-0 ${scriptFontClass} ${numColor}`}
+                            <div
+                              className={`w-full flex items-start justify-between gap-0.5 leading-none min-w-0 ${
+                                isRight ? 'flex-row-reverse' : 'flex-row'
+                              }`}
                             >
-                              {pNum}
-                            </span>
-                            {isAll && (
                               <span
-                                className={`text-[6.5px] tabular-nums text-emerald-700 font-bengali truncate ${
-                                  isRight ? 'text-left' : 'text-right'
-                                }`}
+                                style={{
+                                  fontSize: `${previewPrimaryPx}px`,
+                                  color:
+                                    useTpl &&
+                                    day.isCurrentMonth &&
+                                    !day.hasNonIslamicHoliday &&
+                                    !day.hasIslamicHoliday &&
+                                    !day.isWeekend
+                                      ? tpl.primaryText
+                                      : undefined,
+                                }}
+                                className={`font-bold tabular-nums shrink-0 ${effectiveFontClass} ${numColor}`}
                               >
-                                {formatNum(day.bengali.day, lang)}/{formatNum(day.hijri.day, lang)}
+                                {pNum}
                               </span>
-                            )}
+                              {isAll && (
+                                <span
+                                  className={`tabular-nums text-emerald-700 font-bengali truncate min-w-0 ${
+                                    isRight ? 'text-left' : 'text-right'
+                                  }`}
+                                >
+                                  <span style={{ fontSize: `${previewBnPx}px` }}>
+                                    {formatNum(day.bengali.day, lang)}
+                                  </span>
+                                  <span className="text-[6px] text-slate-400">/</span>
+                                  <span
+                                    style={{ fontSize: `${previewHjPx}px` }}
+                                    className="text-amber-700"
+                                  >
+                                    {formatNum(day.hijri.day, lang)}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                            <div className="w-full flex flex-col justify-end min-w-0">
+                              {day.isCurrentMonth && day.events.length > 0 && (
+                                <div
+                                  style={{ fontSize: `${previewHolPx}px` }}
+                                  className={`truncate font-semibold leading-tight ${effectiveFontClass} ${
+                                    day.events[0].category === 'islamic'
+                                      ? 'text-emerald-800'
+                                      : day.events[0].isPublicHoliday
+                                        ? 'text-rose-700'
+                                        : 'text-slate-700'
+                                  } ${isRight ? 'text-right' : 'text-left'}`}
+                                >
+                                  {getEventTitle(day.events[0], effectiveSettings)}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <div className="w-full flex flex-col justify-end">
-                            {day.isCurrentMonth && day.events.length > 0 && (
-                              <div
-                                className={`text-[6px] truncate font-semibold text-rose-700 ${scriptFontClass} ${
-                                  isRight ? 'text-right' : 'text-left'
-                                }`}
-                              >
-                                {getEventTitle(day.events[0], effectiveSettings)}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    };
+                        );
+                      };
 
-                    if (isWeekdaySide) {
-                      const colsClass =
-                        numWeeks === 4
-                          ? isRight
-                            ? 'grid-cols-[repeat(4,minmax(0,1fr))_38px]'
-                            : 'grid-cols-[38px_repeat(4,minmax(0,1fr))]'
-                          : numWeeks === 6
+                      if (isWeekdaySide) {
+                        const colsClass =
+                          numWeeks === 4
                             ? isRight
-                              ? 'grid-cols-[repeat(6,minmax(0,1fr))_38px]'
-                              : 'grid-cols-[38px_repeat(6,minmax(0,1fr))]'
-                            : isRight
-                              ? 'grid-cols-[repeat(5,minmax(0,1fr))_38px]'
-                              : 'grid-cols-[38px_repeat(5,minmax(0,1fr))]';
+                              ? 'grid-cols-[repeat(4,minmax(0,1fr))_38px]'
+                              : 'grid-cols-[38px_repeat(4,minmax(0,1fr))]'
+                            : numWeeks === 6
+                              ? isRight
+                                ? 'grid-cols-[repeat(6,minmax(0,1fr))_38px]'
+                                : 'grid-cols-[38px_repeat(6,minmax(0,1fr))]'
+                              : isRight
+                                ? 'grid-cols-[repeat(5,minmax(0,1fr))_38px]'
+                                : 'grid-cols-[38px_repeat(5,minmax(0,1fr))]';
+
+                        return (
+                          <div
+                            style={useTpl ? { borderColor: tpl.gridBorder } : undefined}
+                            className={`grid ${colsClass} border-l border-t border-slate-200`}
+                          >
+                            {weekdays.map((wd, wdRowIdx) => {
+                              const wdCell = (
+                                <div
+                                  key={`p-wd-${wd.index}`}
+                                  style={{
+                                    fontSize: `${previewWdPx}px`,
+                                    backgroundColor: useTpl ? tpl.weekdayBg : undefined,
+                                    color: useTpl ? tpl.weekdayText : undefined,
+                                    borderColor: useTpl ? tpl.gridBorder : undefined,
+                                  }}
+                                  className={`px-0.5 flex items-center justify-center border-r border-b border-slate-200 bg-slate-50 font-bold text-slate-600 truncate ${effectiveFontClass}`}
+                                >
+                                  {getWeekdayLabel(wd.index, effectiveSettings, true)}
+                                </div>
+                              );
+                              const cells = Array.from({ length: numWeeks }, (_, w) =>
+                                renderPreviewCell(previewGrid[w * 7 + wdRowIdx])
+                              );
+                              return isRight ? [...cells, wdCell] : [wdCell, ...cells];
+                            })}
+                          </div>
+                        );
+                      }
 
                       return (
-                        <div className={`grid ${colsClass} border-l border-t border-slate-200`}>
-                          {weekdays.map((wd, wdRowIdx) => {
-                            const wdCell = (
+                        <>
+                          <div
+                            style={
+                              useTpl
+                                ? {
+                                    backgroundColor: tpl.weekdayBg,
+                                    borderColor: tpl.gridBorder,
+                                  }
+                                : undefined
+                            }
+                            className="grid grid-cols-7 border-b border-slate-200 bg-slate-50"
+                          >
+                            {weekdays.map((wd) => (
                               <div
-                                key={`p-wd-${wd.index}`}
-                                className={`px-0.5 flex items-center justify-center border-r border-b border-slate-200 bg-slate-50 text-[8.5px] font-bold text-slate-600 ${scriptFontClass}`}
+                                key={wd.index}
+                                style={{
+                                  fontSize: `${previewWdPx}px`,
+                                  color: useTpl ? tpl.weekdayText : undefined,
+                                }}
+                                className={`py-1 text-center font-bold text-slate-600 truncate ${effectiveFontClass}`}
                               >
                                 {getWeekdayLabel(wd.index, effectiveSettings, true)}
                               </div>
-                            );
-                            const cells = Array.from({ length: numWeeks }, (_, w) =>
-                              renderPreviewCell(previewGrid[w * 7 + wdRowIdx])
-                            );
-                            return isRight ? [...cells, wdCell] : [wdCell, ...cells];
-                          })}
-                        </div>
+                            ))}
+                          </div>
+                          <div
+                            style={useTpl ? { borderColor: tpl.gridBorder } : undefined}
+                            className="grid grid-cols-7 border-l border-t border-slate-200"
+                          >
+                            {previewGrid.map((day) => renderPreviewCell(day))}
+                          </div>
+                        </>
                       );
-                    }
-
-                    return (
-                      <>
-                        <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50">
-                          {weekdays.map((wd) => (
-                            <div
-                              key={wd.index}
-                              className={`py-1 text-center text-[9px] font-bold text-slate-600 ${scriptFontClass}`}
-                            >
-                              {getWeekdayLabel(wd.index, effectiveSettings, true)}
-                            </div>
-                          ))}
-                        </div>
-                        <div className="grid grid-cols-7 border-l border-t border-slate-200">
-                          {previewGrid.map((day) => renderPreviewCell(day))}
-                        </div>
-                      </>
-                    );
-                  })()}
+                    })()}
+                  </div>
                 </div>
               ) : (
                 <div
@@ -602,10 +767,18 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   {monthList.map((m, idx) => (
                     <div
                       key={m.month}
+                      style={useTpl ? { borderColor: tpl.gridBorder } : undefined}
                       className="rounded border border-slate-200 bg-white overflow-hidden"
                     >
                       <div
-                        className={`px-1.5 py-0.5 bg-emerald-700 text-white text-[8.5px] font-semibold truncate ${scriptFontClass}`}
+                        style={
+                          useTpl
+                            ? { backgroundColor: tpl.headerBg, color: tpl.headerText }
+                            : undefined
+                        }
+                        className={`px-1.5 py-0.5 text-[8.5px] font-semibold truncate ${effectiveFontClass} ${
+                          useTpl ? '' : 'bg-emerald-700 text-white'
+                        }`}
                       >
                         {m.shortLabel}
                       </div>
@@ -625,6 +798,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       </div>
                     </div>
                   ))}
+                </div>
+              )}
+              {brandName?.trim() && (
+                <div className="px-3.5 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500">
+                  <span className="font-semibold text-slate-700 truncate">{brandName.trim()}</span>
+                  <span className="font-mono-tabular shrink-0">{scope === 'monthly' ? header.fileTag : targetYear}</span>
                 </div>
               )}
             </div>

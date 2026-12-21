@@ -11,6 +11,7 @@ export interface CalendarLocationPreset {
   nameEn: string;
   nameBn: string;
   ruleSummaryBn: string;
+  ruleSummaryEn: string;
   timeZone: string;
   bengaliSystem: BengaliCalendarSystem;
   bengaliOffset: number;
@@ -25,6 +26,7 @@ export const CALENDAR_LOCATIONS: CalendarLocationPreset[] = [
     nameEn: 'West Bengal & India (Kolkata)',
     nameBn: 'পশ্চিমবঙ্গ ও ভারত (কলকাতা)',
     ruleSummaryBn: 'পশ্চিমবঙ্গ পঞ্জিকা · ভারতীয় চাঁদ (-১ দিন)',
+    ruleSummaryEn: 'West Bengal Panjika · India Moon (-1 day)',
     timeZone: 'Asia/Kolkata',
     bengaliSystem: 'west-bengal-traditional',
     bengaliOffset: 0,
@@ -37,6 +39,7 @@ export const CALENDAR_LOCATIONS: CalendarLocationPreset[] = [
     nameEn: 'Bangladesh (Dhaka)',
     nameBn: 'বাংলাদেশ (ঢাকা)',
     ruleSummaryBn: 'বাংলা একাডেমি · বাংলাদেশ চাঁদ (-১ দিন)',
+    ruleSummaryEn: 'Bangla Academy · Bangladesh Moon (-1 day)',
     timeZone: 'Asia/Dhaka',
     bengaliSystem: 'bangladesh-revised',
     bengaliOffset: 0,
@@ -49,6 +52,7 @@ export const CALENDAR_LOCATIONS: CalendarLocationPreset[] = [
     nameEn: 'Saudi Arabia (Makkah / Riyadh)',
     nameBn: 'সৌদি আরব (মক্কা-মদিনা)',
     ruleSummaryBn: 'বাংলা একাডেমি · উম্মুল কুরা (০ দিন)',
+    ruleSummaryEn: 'Bangla Academy · Umm al-Qura (0 day)',
     timeZone: 'Asia/Riyadh',
     bengaliSystem: 'bangladesh-revised',
     bengaliOffset: 0,
@@ -61,6 +65,7 @@ export const CALENDAR_LOCATIONS: CalendarLocationPreset[] = [
     nameEn: 'UAE / Qatar / Kuwait / Oman',
     nameBn: 'সংযুক্ত আরব আমিরাত ও উপসাগরীয় দেশ',
     ruleSummaryBn: 'বাংলা একাডেমি · উপসাগরীয় হিজরি (০ দিন)',
+    ruleSummaryEn: 'Bangla Academy · Gulf Hijri (0 day)',
     timeZone: 'Asia/Dubai',
     bengaliSystem: 'bangladesh-revised',
     bengaliOffset: 0,
@@ -73,6 +78,7 @@ export const CALENDAR_LOCATIONS: CalendarLocationPreset[] = [
     nameEn: 'Pakistan (Karachi / Lahore)',
     nameBn: 'পাকিস্তান (করাচি / লাহোর)',
     ruleSummaryBn: 'পঞ্জিকা · দক্ষিণ এশিয়া চাঁদ (-১ দিন)',
+    ruleSummaryEn: 'Panjika · South Asia Moon (-1 day)',
     timeZone: 'Asia/Karachi',
     bengaliSystem: 'west-bengal-traditional',
     bengaliOffset: 0,
@@ -85,6 +91,7 @@ export const CALENDAR_LOCATIONS: CalendarLocationPreset[] = [
     nameEn: 'Malaysia & Singapore',
     nameBn: 'মালয়েশিয়া ও সিঙ্গাপুর',
     ruleSummaryBn: 'বাংলা একাডেমি · দক্ষিণ-পূর্ব এশিয়া (০ দিন)',
+    ruleSummaryEn: 'Bangla Academy · SE Asia (0 day)',
     timeZone: 'Asia/Kuala_Lumpur',
     bengaliSystem: 'bangladesh-revised',
     bengaliOffset: 0,
@@ -97,6 +104,7 @@ export const CALENDAR_LOCATIONS: CalendarLocationPreset[] = [
     nameEn: 'UK & Europe (London)',
     nameBn: 'যুক্তরাজ্য ও ইউরোপ (লন্ডন)',
     ruleSummaryBn: 'বাংলা একাডেমি · উম্মুল কুরা (০ দিন)',
+    ruleSummaryEn: 'Bangla Academy · Umm al-Qura (0 day)',
     timeZone: 'Europe/London',
     bengaliSystem: 'bangladesh-revised',
     bengaliOffset: 0,
@@ -109,6 +117,7 @@ export const CALENDAR_LOCATIONS: CalendarLocationPreset[] = [
     nameEn: 'USA & Canada (New York)',
     nameBn: 'আমেরিকা ও কানাডা (নিউ ইয়র্ক)',
     ruleSummaryBn: 'বাংলা একাডেমি · FCNA / উম্মুল কুরা (০ দিন)',
+    ruleSummaryEn: 'Bangla Academy · FCNA / Umm al-Qura (0 day)',
     timeZone: 'America/New_York',
     bengaliSystem: 'bangladesh-revised',
     bengaliOffset: 0,

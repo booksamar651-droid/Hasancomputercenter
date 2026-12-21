@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   Crown,
   Download,
@@ -15,6 +16,8 @@ import {
   SiteSection,
 } from '../types/site';
 import { DESIGN_CATEGORY_META } from '../data/defaultSiteData';
+import { hasCdrFormat } from '../utils/siteStorage';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface DesignStoreViewProps {
   siteData: SiteData;
@@ -33,6 +36,7 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
   onDownloadFree,
   onNavigate,
 }) => {
+  const { t, lang } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState<'all' | DesignCategory>('all');
   const [priceFilter, setPriceFilter] = useState<'all' | 'free' | 'paid'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -65,17 +69,28 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center">
+        <button
+          type="button"
+          onClick={() => onNavigate('home')}
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+          <span>{t.common.backToHome}</span>
+        </button>
+      </div>
+
       {/* Header & VIP Pass Banner */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
-            {siteData.profile.centerName} · Design Store
+            {siteData.profile.centerName} · {t.store.featuredEyebrow}
           </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 font-bengali">
-            সকল প্রিন্ট-রেডি ডিজাইন কালেকশন
+          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            {t.store.designsTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 font-bengali">
-            পছন্দের ডিজাইন সরাসরি কিনুন — অথবা আমাদের ওয়েবসাইট নিলে সব ডিজাইন একদম ফ্রি পাবেন।
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            {t.store.designsSubtitle}
           </p>
         </div>
 
@@ -84,10 +99,10 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
             <Crown className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
             <div>
               <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                Website Buyer VIP Pass Active
+                {t.store.vipActiveTitle}
               </div>
-              <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bengali">
-                অন্তর্ভুক্ত সব ডিজাইন এখন ফ্রি ডাউনলোড করতে পারবেন
+              <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                {t.store.vipActiveDesc}
               </div>
             </div>
           </div>
@@ -98,9 +113,7 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/50 text-xs sm:text-sm font-semibold transition-colors self-start lg:self-auto cursor-pointer"
           >
             <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span className="font-bengali">
-              ওয়েবসাইট কিনলে সব ডিজাইন ফ্রি — বিস্তারিত দেখুন
-            </span>
+            <span>{t.store.vipPromoBtn}</span>
           </button>
         )}
       </div>
@@ -117,20 +130,20 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                 : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            All ({siteData.designs.length})
+            {t.common.all} ({siteData.designs.length})
           </button>
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold font-bengali transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 selectedCategory === cat
                   ? 'bg-emerald-700 text-white'
                   : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              {DESIGN_CATEGORY_META[cat].bn}
+              {lang === 'bn' ? DESIGN_CATEGORY_META[cat].bn : DESIGN_CATEGORY_META[cat].en}
             </button>
           ))}
         </div>
@@ -139,9 +152,9 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
           <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
             {(
               [
-                { id: 'all', label: 'All' },
-                { id: 'free', label: 'Free' },
-                { id: 'paid', label: 'Paid' },
+                { id: 'all', label: t.common.all },
+                { id: 'free', label: t.common.free },
+                { id: 'paid', label: t.common.paid },
               ] as const
             ).map((opt) => (
               <button
@@ -160,13 +173,13 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
           </div>
 
           <div className="relative flex-1 sm:flex-initial">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search CDR, calendar, poster..."
-              className="w-full sm:w-56 h-9 pl-9 pr-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              placeholder={t.store.searchDesigns}
+              className="w-full sm:w-56 h-9 ps-9 pe-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
         </div>
@@ -175,7 +188,7 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
       {/* Product Grid */}
       {filteredDesigns.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-          No designs match your current filter. Try clearing the search or category filter.
+          {t.store.noDesignsMatch}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -197,10 +210,10 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                     type="button"
                     onClick={() => setPreviewItem(item)}
                     aria-label={`Preview ${item.titleEn}`}
-                    className="absolute top-3 right-3 h-8 px-2.5 rounded-lg bg-slate-950/75 hover:bg-slate-950 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-xs transition-colors cursor-pointer"
+                    className="absolute top-3 end-3 h-8 px-2.5 rounded-lg bg-slate-950/75 hover:bg-slate-950 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-xs transition-colors cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>Details</span>
+                    <span>{t.common.details}</span>
                   </button>
                 </div>
 
@@ -213,9 +226,19 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                   <h2 className="mt-1.5 text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
                     {item.titleEn}
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-bengali">
-                    {item.titleBn}
-                  </p>
+                  {lang === 'bn' && (
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-bengali">
+                      {item.titleBn}
+                    </p>
+                  )}
+                  {hasCdrFormat(item) && (
+                    <div className="mt-2">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                        <Check className="w-3 h-3 shrink-0" />
+                        <span>{t.ownerExtra.cdrAvailableBadge}</span>
+                      </span>
+                    </div>
+                  )}
                   <p className="mt-2.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed flex-1">
                     {item.description}
                   </p>
@@ -250,7 +273,7 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        <span>Download Free</span>
+                        <span>{t.common.downloadFree}</span>
                       </button>
                     ) : (
                       <button
@@ -265,12 +288,12 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                         {inCart ? (
                           <>
                             <Check className="w-3.5 h-3.5" />
-                            <span>In Cart</span>
+                            <span>{t.common.inCart}</span>
                           </>
                         ) : (
                           <>
                             <ShoppingBag className="w-3.5 h-3.5" />
-                            <span>Buy / Add</span>
+                            <span>{t.common.buyAdd}</span>
                           </>
                         )}
                       </button>
@@ -315,9 +338,19 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                 <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                   {previewItem.titleEn}
                 </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400 font-bengali mt-0.5">
-                  {previewItem.titleBn}
-                </p>
+                {lang === 'bn' && (
+                  <p className="text-sm text-slate-600 dark:text-slate-400 font-bengali mt-0.5">
+                    {previewItem.titleBn}
+                  </p>
+                )}
+                {hasCdrFormat(previewItem) && (
+                  <div className="mt-2">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      <span>{t.ownerExtra.cdrAvailableBadge}</span>
+                    </span>
+                  </div>
+                )}
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {previewItem.description}
@@ -325,13 +358,13 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
 
               <dl className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Editable Formats</dt>
+                  <dt className="text-slate-500 dark:text-slate-400">{t.store.editableFormats}</dt>
                   <dd className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                     {previewItem.formats.join(', ')}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500 dark:text-slate-400">Print Specifications</dt>
+                  <dt className="text-slate-500 dark:text-slate-400">{t.store.printSpecs}</dt>
                   <dd className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                     {previewItem.dimensions}
                   </dd>
@@ -343,7 +376,7 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
               <div>
                 {isUnlockedFree(previewItem) ? (
                   <span className="text-lg font-bold text-emerald-700 dark:text-emerald-400">
-                    FREE
+                    {t.common.free}
                   </span>
                 ) : (
                   <span className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
@@ -362,7 +395,7 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Download Free</span>
+                    <span>{t.common.downloadFree}</span>
                   </button>
                 ) : (
                   <button
@@ -374,7 +407,7 @@ export const DesignStoreView: React.FC<DesignStoreViewProps> = ({
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold cursor-pointer"
                   >
                     <ShoppingBag className="w-4 h-4" />
-                    <span>Add to Cart</span>
+                    <span>{t.common.addToCart}</span>
                   </button>
                 )}
               </div>

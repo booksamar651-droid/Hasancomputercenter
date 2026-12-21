@@ -8,6 +8,7 @@ import {
   toArabicDigits,
   toBengaliDigits,
 } from '../utils/calendarEngine';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export type CopyDateScript = 'bengali' | 'english' | 'arabic';
 
@@ -15,6 +16,7 @@ interface MonthCopyBarProps {
   grid: EnrichedDay[];
   settings: CalendarSettings;
   compact?: boolean;
+  onDemoBlocked?: (actionLabel: string) => void;
 }
 
 export function buildMonthCopyText(
@@ -178,7 +180,9 @@ export const MonthCopyBar: React.FC<MonthCopyBarProps> = ({
   grid,
   settings,
   compact = false,
+  onDemoBlocked,
 }) => {
+  const { t } = useLanguage();
   const [copiedId, setCopiedId] = useState<CopyDateScript | null>(null);
   const timerRef = useRef<number | null>(null);
 
@@ -191,6 +195,10 @@ export const MonthCopyBar: React.FC<MonthCopyBarProps> = ({
   }, []);
 
   const handleCopy = async (script: CopyDateScript) => {
+    if (onDemoBlocked) {
+      onDemoBlocked('Copy Date');
+      return;
+    }
     const text = buildMonthCopyText(grid, settings, script);
     if (!text) return;
     const ok = await copyTextToClipboard(text);
@@ -215,13 +223,25 @@ export const MonthCopyBar: React.FC<MonthCopyBarProps> = ({
     >
       {BUTTONS.map((btn) => {
         const isCopied = copiedId === btn.id;
+        const label =
+          btn.id === 'bengali'
+            ? t.calendar.copyBn
+            : btn.id === 'english'
+              ? t.calendar.copyEn
+              : t.calendar.copyAr;
+        const copiedLabel =
+          btn.id === 'bengali'
+            ? t.calendar.copiedBn
+            : btn.id === 'english'
+              ? t.calendar.copiedEn
+              : t.calendar.copiedAr;
         return (
           <button
             key={btn.id}
             type="button"
             onClick={() => handleCopy(btn.id)}
-            title={btn.label}
-            className={`inline-flex items-center justify-center gap-1.5 font-bengali font-semibold rounded-lg border transition-colors cursor-pointer ${
+            title={label}
+            className={`inline-flex items-center justify-center gap-1.5 font-semibold rounded-lg border transition-colors cursor-pointer ${
               compact
                 ? 'flex-1 min-w-[110px] px-2 py-1.5 text-[11px] leading-tight whitespace-nowrap'
                 : 'px-3 py-2 text-xs sm:text-sm whitespace-nowrap'
@@ -232,7 +252,7 @@ export const MonthCopyBar: React.FC<MonthCopyBarProps> = ({
             ) : (
               <Copy className={compact ? 'w-3 h-3 shrink-0' : 'w-3.5 h-3.5 shrink-0'} />
             )}
-            <span>{isCopied ? btn.copiedLabel : btn.label}</span>
+            <span>{isCopied ? copiedLabel : label}</span>
           </button>
         );
       })}

@@ -449,15 +449,19 @@ export function buildRamadanCopyText(
   placeNameBn: string,
   placeNameEn: string,
   placeNameAr: string,
-  script: RamadanCopyScript
+  script: RamadanCopyScript,
+  branding?: { centerName?: string; directorName?: string; phone?: string }
 ): string {
   if (rows.length === 0) return '';
   const gYear = rows[0].day.gregorian.year;
+  const brandCenter = branding?.centerName?.trim() || 'Hasan Computer Center';
+  const brandDirector = branding?.directorName?.trim() || 'Mufti Abdulla Hasan';
+  const brandPhone = branding?.phone?.trim() || '9153308908';
 
   if (script === 'bengali') {
     const lines = [
       `পবিত্র রমজান ${toBengaliDigits(hijriYear)} হিজরি (${toBengaliDigits(gYear)} ইং) — সাহরি ও ইফতারের সময়সূচী`,
-      `স্থান: ${placeNameBn} | মুফতি আব্দুল্লাহ হাসান · হাসান কম্পিউটার সেন্টার · মোবা: ৯১৫৩৩০৮৯০৮`,
+      `স্থান: ${placeNameBn} | ${brandDirector} · ${brandCenter} · মোবা: ${brandPhone}`,
       ['রোজা', 'ইংরেজি তারিখ', 'বাংলা তারিখ', 'বার', 'সাহরি শেষ', 'সূর্যোদয়', 'ইফতার', 'রোজার সময়'].join('\t'),
     ];
     for (const r of rows) {
@@ -517,14 +521,14 @@ export function buildRamadanCopyText(
       );
     }
     lines.push(`━━━━━━━━━━━━━━━━━━`);
-    lines.push(`Hasan Computer Center · Mufti Abdulla Hasan · 9153308908`);
+    lines.push(`${brandCenter} · ${brandDirector} · ${brandPhone}`);
     return lines.join('\n');
   }
 
   // English tab-separated (Excel / Word / CorelDRAW ready)
   const lines = [
     `Ramadan ${hijriYear} AH (${gYear}) — Sehri & Iftar Timetable`,
-    `Location: ${placeNameEn} | Hasan Computer Center · Mufti Abdulla Hasan · Mob: 9153308908`,
+    `Location: ${placeNameEn} | ${brandCenter} · ${brandDirector} · Mob: ${brandPhone}`,
     ['Roza', 'Date', 'Bengali Date', 'Day', 'Sehri Ends', 'Sunrise', 'Iftar', 'Duration'].join('\t'),
   ];
   for (const r of rows) {

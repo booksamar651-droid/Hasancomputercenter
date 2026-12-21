@@ -2,11 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Download,
+  Eye,
+  Home,
+  KeyRound,
   LocateFixed,
+  Lock,
   MapPin,
   Menu,
+  MessageCircle,
   Moon,
   Phone,
+  Share2,
   ShoppingBag,
   SlidersHorizontal,
   Sun,
@@ -51,9 +57,23 @@ import {
   saveSettings,
 } from './utils/storage';
 import {
+  CALENDAR_ACCESS_CODE_KEY,
+  OWNER_AUTH_KEY,
+  SITE_DATA_KEY,
+  buildCalendarShareMessage,
   buildWhatsAppUrl,
+  clearCalendarAccessCode,
+  clearOwnerAuth,
+  copyTextToClipboard,
+  getSuspendedLicenseKey,
+  isCalendarAccessCodeValid,
+  isOwnerMasterCode,
+  loadCalendarAccessCode,
+  loadOwnerAuth,
   loadSiteData,
   loadVipPassActive,
+  saveCalendarAccessCode,
+  saveOwnerAuth,
   saveSiteData,
   saveVipPassActive,
   triggerFreeDesignDownload,
@@ -78,22 +98,21 @@ import { DateConverter } from './components/DateConverter';
 import { EventAdminView } from './components/EventAdminView';
 import { EventFormModal } from './components/EventFormModal';
 import { ExportModal } from './components/ExportModal';
+import { DesignCustomizationPanel } from './components/DesignCustomizationPanel';
+import { CalendarAccessGate } from './components/CalendarAccessGate';
+import { DemoRestrictedModal } from './components/DemoRestrictedModal';
+import { OwnerLoginGate } from './components/OwnerLoginGate';
+import { LanguageSwitcher } from './components/LanguageSwitcher';
+import { useLanguage } from './i18n/LanguageContext';
+import { AppLanguage, LANGUAGE_OPTIONS, interpolate } from './i18n/translations';
 
-const SITE_NAV_ITEMS: { id: SiteSection; label: string }[] = [
-  { id: 'home', label: 'Home' },
-  { id: 'designs', label: 'Designs' },
-  { id: 'website', label: 'Buy Website' },
-  { id: 'courses', label: 'Courses' },
-  { id: 'calendar', label: 'Calendar' },
-  { id: 'owner', label: 'Owner Panel' },
-];
-
-const CALENDAR_SUB_TABS: { id: ActiveView; label: string }[] = [
-  { id: 'monthly', label: 'Monthly' },
-  { id: 'annual', label: '12-Month' },
-  { id: 'ramadan', label: 'Ramadan (রমজান)' },
-  { id: 'converter', label: 'Converter' },
-  { id: 'events', label: 'Events' },
+const SITE_NAV_ORDER: SiteSection[] = [
+  'home',
+  'designs',
+  'website',
+  'courses',
+  'calendar',
+  'owner',
 ];
 
 const CALENDAR_MODE_TABS: { id: CalendarDisplayMode; label: string }[] = [
@@ -115,12 +134,266 @@ const WhatsAppGlyph = () => (
 );
 
 export default function App() {
+  const { lang: appLang, setLang: setAppLang, t, isRtl } = useLanguage();
   // Website Store, Courses & Owner Data
-  const [siteSection, setSiteSection] = useState<SiteSection>('home');
+  const detectOwnerRoute = () => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const ownerParam = params.get('owner')?.toLowerCase();
+      const hash = window.location.hash.toLowerCase();
+      return ownerParam === 'true' || ownerParam === '1' || hash === '#owner';
+    } catch {
+      return false;
+    }
+  };
+
+  const [ownerAuthenticated, setOwnerAuthenticated] = useState<boolean>(() =>
+    loadOwnerAuth()
+  );
+  const [ownerRouteRequested, setOwnerRouteRequested] = useState<boolean>(() =>
+    detectOwnerRoute()
+  );
+
+  const detectDemoRoute = () => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const demo = params.get('demo')?.toLowerCase();
+      return demo === 'true' || demo === '1';
+    } catch {
+      return false;
+    }
+  };
+
+  const [siteSection, setSiteSection] = useState<SiteSection>(() => {
+    try {
+      if (detectOwnerRoute() && loadOwnerAuth()) return 'owner';
+      const tab = new URLSearchParams(window.location.search).get('tab')?.toLowerCase();
+      if (tab === 'calendar' || detectDemoRoute()) return 'calendar';
+    } catch {
+      // Ignore URL parsing errors
+    }
+    return 'home';
+  });
   const [siteData, setSiteData] = useState<SiteData>(() => loadSiteData());
+
+  // Keep browser tab title synced with Owner-configured Website Name / Browser Title
+  useEffect(() => {
+    const title =
+      siteData.profile.websiteTitle?.trim() ||
+      siteData.profile.centerName?.trim() ||
+      'Hasan Computer Center';
+    if (typeof document !== 'undefined') {
+      document.title = title;
+    }
+  }, [siteData.profile.websiteTitle, siteData.profile.centerName]);
   const [vipPassActive, setVipPassActive] = useState<boolean>(() => loadVipPassActive());
+  const [unlockedCalendarCode, setUnlockedCalendarCode] = useState<string>(() =>
+    loadCalendarAccessCode()
+  );
+  const [demoModeActive, setDemoModeActive] = useState<boolean>(() => detectDemoRoute());
+  const [demoBlockedAction, setDemoBlockedAction] = useState<string | null>(null);
   const [cartItemIds, setCartItemIds] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+
+  const isCalendarUnlocked = useMemo(() => {
+    if (siteData.calendarAccess?.freeForEveryone) return true;
+    if (ownerAuthenticated) return true;
+    return isCalendarAccessCodeValid(unlockedCalendarCode, siteData);
+  }, [siteData, unlockedCalendarCode, ownerAuthenticated]);
+
+  const isSiteUnlocked = isCalendarUnlocked;
+
+  const suspendedLicenseKey = useMemo(() => {
+    if (siteData.calendarAccess?.freeForEveryone || ownerAuthenticated) return null;
+    return getSuspendedLicenseKey(unlockedCalendarCode, siteData);
+  }, [siteData, unlockedCalendarCode, ownerAuthenticated]);
+
+  const isDemoAllowed = Boolean(siteData.calendarAccess?.demoModeEnabled);
+  const isDemoMode = !isSiteUnlocked && isDemoAllowed && demoModeActive;
+  const canViewCalendar = isSiteUnlocked || isDemoMode;
+  const showOwnerLogin = ownerRouteRequested && !ownerAuthenticated;
+
+  const siteNavItems = useMemo(
+    () =>
+      SITE_NAV_ORDER.map((id) => ({
+        id,
+        label:
+          id === 'home'
+            ? t.nav.home
+            : id === 'designs'
+              ? t.nav.designs
+              : id === 'website'
+                ? t.nav.website
+                : id === 'courses'
+                  ? t.nav.courses
+                  : id === 'calendar'
+                    ? t.nav.calendar
+                    : t.nav.owner,
+      })),
+    [t]
+  );
+
+  const calendarSubTabs = useMemo<{ id: ActiveView; label: string }[]>(
+    () => [
+      { id: 'monthly', label: t.calendar.subMonthly },
+      { id: 'annual', label: t.calendar.subAnnual },
+      { id: 'ramadan', label: t.calendar.subRamadan },
+      { id: 'converter', label: t.calendar.subConverter },
+      { id: 'events', label: t.calendar.subEvents },
+    ],
+    [t]
+  );
+
+  const visibleNavItems = useMemo(() => {
+    if (showOwnerLogin || !isSiteUnlocked) return [];
+    return siteNavItems.filter((item) => item.id !== 'owner' || ownerAuthenticated);
+  }, [showOwnerLogin, isSiteUnlocked, ownerAuthenticated, siteNavItems]);
+
+  const demoBuyWhatsAppUrl = useMemo(() => {
+    const msg =
+      appLang === 'bn'
+        ? `আসসালামু আলাইকুম ${siteData.profile.directorName}, আমি ${siteData.profile.centerName}-এর ক্যালেন্ডার ডেমো দেখেছি। ফুল এক্সপোর্ট ও ওয়াটারমার্ক ছাড়া ব্যবহারের জন্য Access Code কিনতে চাই।`
+        : appLang === 'ur'
+          ? `السلام علیکم ${siteData.profile.directorName}، میں نے ${siteData.profile.centerName} کا کیلنڈر ڈیمو دیکھا ہے۔ واٹر مارک کے بغیر مکمل ایکسپورٹ کے لیے Access Code خریدنا چاہتا ہوں۔`
+          : appLang === 'ar'
+            ? `السلام عليكم ${siteData.profile.directorName}، لقد جربت النسخة التجريبية لتقويم ${siteData.profile.centerName} وأرغب في شراء رمز الدخول الكامل بدون علامة مائية.`
+            : `Assalamu Alaikum ${siteData.profile.directorName}, I tried the calendar demo on ${siteData.profile.centerName}. I would like to buy an Access Code for full exports without watermark.`;
+    return buildWhatsAppUrl(
+      siteData.profile.whatsappCountryCode,
+      siteData.profile.phone,
+      msg
+    );
+  }, [siteData.profile, appLang]);
+
+  const clearDemoQueryParam = () => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('demo')) {
+        url.searchParams.delete('demo');
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Ignore history errors
+    }
+  };
+
+  const clearOwnerRouteParams = () => {
+    try {
+      const url = new URL(window.location.href);
+      let changed = false;
+      if (url.searchParams.has('owner')) {
+        url.searchParams.delete('owner');
+        changed = true;
+      }
+      if (url.hash.toLowerCase() === '#owner') {
+        url.hash = '';
+        changed = true;
+      }
+      if (changed) {
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Ignore history errors
+    }
+  };
+
+  const handleOwnerLoginSuccess = (code: string) => {
+    const clean = code.trim().toUpperCase();
+    saveOwnerAuth(true);
+    setOwnerAuthenticated(true);
+    saveCalendarAccessCode(clean);
+    setUnlockedCalendarCode(clean);
+    setOwnerRouteRequested(false);
+    setDemoModeActive(false);
+    setDemoBlockedAction(null);
+    clearDemoQueryParam();
+    clearOwnerRouteParams();
+    setSiteSection('owner');
+    showToast(t.uiExtra.toastOwnerUnlocked);
+  };
+
+  const handleLogoutOwner = () => {
+    clearOwnerAuth();
+    setOwnerAuthenticated(false);
+    setOwnerRouteRequested(false);
+    if (isOwnerMasterCode(unlockedCalendarCode, siteData)) {
+      clearCalendarAccessCode();
+      setUnlockedCalendarCode('');
+    }
+    clearOwnerRouteParams();
+    clearDemoQueryParam();
+    setSiteSection('home');
+    showToast(t.uiExtra.toastOwnerLoggedOut);
+  };
+
+  const updateSiteData = (next: SiteData): boolean => {
+    const saved = saveSiteData(next);
+    if (!saved) return false;
+    setSiteData(next);
+    return true;
+  };
+
+  const handleUnlockCalendar = (code: string, siteDataOverride?: SiteData) => {
+    const clean = code.trim().toUpperCase();
+    const targetData = siteDataOverride ?? siteData;
+    const isMaster = isOwnerMasterCode(clean, targetData);
+    saveCalendarAccessCode(clean);
+    setUnlockedCalendarCode(clean);
+    if (isMaster) {
+      saveOwnerAuth(true);
+      setOwnerAuthenticated(true);
+    }
+    setDemoModeActive(false);
+    setDemoBlockedAction(null);
+    clearDemoQueryParam();
+    showToast(
+      isMaster ? t.uiExtra.toastMasterUnlocked : t.uiExtra.toastSiteUnlocked
+    );
+  };
+
+  const handleLockCalendar = () => {
+    clearCalendarAccessCode();
+    setUnlockedCalendarCode('');
+  };
+
+  const handleLockCalendarFromToolbar = () => {
+    clearCalendarAccessCode();
+    setUnlockedCalendarCode('');
+    if (ownerAuthenticated) {
+      clearOwnerAuth();
+      setOwnerAuthenticated(false);
+    }
+    setDemoModeActive(false);
+    setDemoBlockedAction(null);
+    clearOwnerRouteParams();
+    clearDemoQueryParam();
+    setSiteSection('home');
+    showToast(t.uiExtra.toastCalendarLocked);
+  };
+
+  const handleTestLockScreen = () => {
+    clearOwnerAuth();
+    setOwnerAuthenticated(false);
+    setOwnerRouteRequested(false);
+    clearCalendarAccessCode();
+    setUnlockedCalendarCode('');
+    setDemoModeActive(false);
+    setDemoBlockedAction(null);
+    clearOwnerRouteParams();
+    clearDemoQueryParam();
+    setSiteSection('home');
+    showToast(t.uiExtra.toastTestLockScreen);
+  };
+
+  const handleShareCalendarLink = async () => {
+    const shareText = buildCalendarShareMessage(siteData, undefined, appLang);
+    const ok = await copyTextToClipboard(shareText);
+    if (ok) {
+      showToast(t.uiExtra.toastShareCopied);
+    } else {
+      showToast(t.ownerExtra.toastCopyFailed);
+    }
+  };
 
   // Calendar Studio State
   const [settings, setSettings] = useState<CalendarSettings>(() => loadSettings());
@@ -158,6 +431,11 @@ export default function App() {
     saveSettings(settings);
   }, [settings]);
 
+  // Keep Calendar display language synchronized with the global UI language selector
+  useEffect(() => {
+    setSettings((prev) => (prev.language === appLang ? prev : { ...prev, language: appLang }));
+  }, [appLang]);
+
   useEffect(() => {
     saveEvents(events);
   }, [events]);
@@ -171,6 +449,63 @@ export default function App() {
   }, [vipPassActive]);
 
   useEffect(() => {
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key === SITE_DATA_KEY) {
+        setSiteData(loadSiteData());
+      } else if (e.key === CALENDAR_ACCESS_CODE_KEY) {
+        setUnlockedCalendarCode(loadCalendarAccessCode());
+      } else if (e.key === OWNER_AUTH_KEY) {
+        setOwnerAuthenticated(loadOwnerAuth());
+      }
+    };
+    const syncFromUrl = () => {
+      const wantsOwner = detectOwnerRoute();
+      const wantsDemo = detectDemoRoute();
+      const tab = new URLSearchParams(window.location.search).get('tab')?.toLowerCase();
+      const hasOwnerAuth = loadOwnerAuth();
+      setOwnerRouteRequested(wantsOwner);
+      if (wantsOwner && hasOwnerAuth) {
+        setSiteSection('owner');
+        setDemoModeActive(false);
+        return;
+      }
+      if (wantsDemo) {
+        setDemoModeActive(true);
+        setSiteSection('calendar');
+        return;
+      }
+      setDemoModeActive(false);
+      if (tab === 'calendar') {
+        setSiteSection('calendar');
+      } else if (!wantsOwner) {
+        setSiteSection('home');
+      }
+    };
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('hashchange', syncFromUrl);
+    window.addEventListener('popstate', syncFromUrl);
+    return () => {
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('hashchange', syncFromUrl);
+      window.removeEventListener('popstate', syncFromUrl);
+    };
+  }, []);
+
+  // Ensure Export modal closes and Ctrl+P / Cmd+P print is blocked whenever Demo Mode is active
+  useEffect(() => {
+    if (!isDemoMode) return;
+    setExportModalOpen(false);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        setDemoBlockedAction('Print');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isDemoMode]);
+
+  useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 3500);
     return () => window.clearTimeout(timer);
@@ -178,9 +513,57 @@ export default function App() {
 
   const showToast = (msg: string) => setToast(msg);
 
+  const handleGoHome = () => {
+    setOwnerRouteRequested(false);
+    setDemoModeActive(false);
+    setDemoBlockedAction(null);
+    setMobileNavOpen(false);
+    setSiteSection('home');
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('tab');
+      url.searchParams.delete('demo');
+      url.searchParams.delete('owner');
+      if (url.hash.toLowerCase() === '#owner') {
+        url.hash = '';
+      }
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history errors
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const showFloatingHome =
+    showOwnerLogin || isDemoMode || (isSiteUnlocked && siteSection !== 'home');
+
   const navigateSection = (next: SiteSection) => {
+    if (next === 'home') {
+      handleGoHome();
+      return;
+    }
+    if (!isSiteUnlocked && next !== 'calendar' && next !== 'owner') {
+      handleGoHome();
+      return;
+    }
+    if (next === 'calendar') {
+      setSiteData(loadSiteData());
+      setUnlockedCalendarCode(loadCalendarAccessCode());
+    }
     setSiteSection(next);
     setMobileNavOpen(false);
+    try {
+      const url = new URL(window.location.href);
+      if (next === 'calendar') {
+        url.searchParams.set('tab', 'calendar');
+      } else {
+        url.searchParams.delete('tab');
+        url.searchParams.delete('demo');
+      }
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history errors
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -207,7 +590,9 @@ export default function App() {
       siteData.profile.centerName,
       siteData.profile.directorName,
       siteData.profile.phone,
-      design.downloadUrl
+      design.downloadUrl,
+      design.downloadFileData,
+      design.downloadFileName
     );
     showToast(`Unlocked & downloaded "${design.titleEn}" for FREE.`);
   };
@@ -267,10 +652,12 @@ export default function App() {
     setSelectedDate(localToday);
     setViewYear(coords.year);
     setViewMonth(coords.month);
+    const locName = appLang === 'bn' ? preset.nameBn : preset.nameEn;
+    const locRule = appLang === 'bn' ? preset.ruleSummaryBn : preset.ruleSummaryEn;
     showToast(
       sourceLabel
-        ? `${sourceLabel}: ${preset.nameBn} (${preset.ruleSummaryBn})`
-        : `লোকেশন সেট হয়েছে: ${preset.nameBn} (${preset.ruleSummaryBn})`
+        ? `${sourceLabel}: ${locName} (${locRule})`
+        : interpolate(t.uiExtra.toastLocationSet, { name: locName, rule: locRule })
     );
   };
 
@@ -289,18 +676,18 @@ export default function App() {
             pos.coords.latitude,
             pos.coords.longitude
           );
-          applyRegionalPreset(preset, 'GPS লোকেশন পাওয়া গেছে');
+          applyRegionalPreset(preset, t.uiExtra.toastGpsDetected);
         },
         () => {
           setDetectingLocation(false);
           const preset = detectLocationFromTimezone();
-          applyRegionalPreset(preset, 'অটো টাইমজোন লোকেশন');
+          applyRegionalPreset(preset, t.uiExtra.toastAutoTimezone);
         },
         { timeout: 6000, maximumAge: 300000 }
       );
     } else {
       const preset = detectLocationFromTimezone();
-      applyRegionalPreset(preset, 'অটো টাইমজোন লোকেশন');
+      applyRegionalPreset(preset, t.uiExtra.toastAutoTimezone);
     }
   };
 
@@ -407,10 +794,11 @@ export default function App() {
           <div className="flex items-center gap-3 shrink-0">
             <a
               href={`tel:+${siteData.profile.whatsappCountryCode}${siteData.profile.phone}`}
+              dir="ltr"
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tabular-nums text-emerald-100 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
             >
               <Phone className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>Mob: {siteData.profile.phone}</span>
+              <span>{t.common.mob}: {siteData.profile.phone}</span>
             </a>
 
             <a
@@ -422,7 +810,7 @@ export default function App() {
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
             >
               <WhatsAppGlyph />
-              <span>WhatsApp</span>
+              <span>{t.common.whatsapp}</span>
             </a>
           </div>
         </div>
@@ -433,8 +821,9 @@ export default function App() {
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
           <button
             type="button"
-            onClick={() => navigateSection('home')}
-            className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-md cursor-pointer"
+            onClick={handleGoHome}
+            title="Go to Home"
+            className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-md cursor-pointer"
           >
             {siteData.profile.centerName}
           </button>
@@ -443,7 +832,7 @@ export default function App() {
             aria-label="Primary website navigation"
             className="hidden lg:flex items-center gap-6 text-sm font-medium"
           >
-            {SITE_NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const active = siteSection === item.id;
               return (
                 <button
@@ -456,27 +845,39 @@ export default function App() {
                       : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
-                  {item.label}
+                  <span className="inline-flex items-center gap-1.5">
+                    {item.id === 'owner' && (
+                      <Lock className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                    )}
+                    <span>{item.label}</span>
+                  </span>
                 </button>
               );
             })}
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setCartOpen(true)}
-              aria-label="Open design cart"
-              className="relative inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ShoppingBag className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-              <span className="hidden sm:inline">Cart</span>
-              {cartItems.length > 0 && (
-                <span className="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-md bg-emerald-700 text-white text-[11px] font-bold tabular-nums">
-                  {cartItems.length}
-                </span>
-              )}
-            </button>
+            <LanguageSwitcher
+              variant="dropdown"
+              onChangeLanguage={(next: AppLanguage) => updateSettings({ language: next })}
+            />
+
+            {isSiteUnlocked && !showOwnerLogin && (
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                aria-label={t.nav.cart}
+                className="relative inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ShoppingBag className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span className="hidden sm:inline">{t.nav.cart}</span>
+                {cartItems.length > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-md bg-emerald-700 text-white text-[11px] font-bold tabular-nums">
+                    {cartItems.length}
+                  </span>
+                )}
+              </button>
+            )}
 
             <button
               type="button"
@@ -493,36 +894,43 @@ export default function App() {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((v) => !v)}
-              aria-label="Toggle navigation menu"
-              className="lg:hidden h-9 w-9 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
-            >
-              {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+            {visibleNavItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen((v) => !v)}
+                aria-label="Toggle navigation menu"
+                className="lg:hidden h-9 w-9 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            )}
           </div>
         </div>
 
-        {mobileNavOpen && (
+        {mobileNavOpen && visibleNavItems.length > 0 && (
           <nav
             aria-label="Mobile navigation"
             className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 flex flex-col gap-1"
           >
-            {SITE_NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const active = siteSection === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => navigateSection(item.id)}
-                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                     active
                       ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-semibold'
                       : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  {item.label}
+                  <span className="inline-flex items-center gap-1.5">
+                    {item.id === 'owner' && (
+                      <Lock className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                    )}
+                    <span>{item.label}</span>
+                  </span>
                 </button>
               );
             })}
@@ -532,7 +940,50 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {siteSection === 'home' && (
+        {showOwnerLogin && (
+          <OwnerLoginGate
+            siteData={siteData}
+            onSuccess={handleOwnerLoginSuccess}
+            onBack={() => {
+              setOwnerRouteRequested(false);
+              clearOwnerRouteParams();
+            }}
+          />
+        )}
+
+        {!showOwnerLogin && !isSiteUnlocked && !isDemoMode && (
+          <CalendarAccessGate
+            siteData={siteData}
+            suspendedKey={suspendedLicenseKey}
+            fullSiteLock
+            onUnlock={handleUnlockCalendar}
+            onClearSuspended={() => {
+              handleLockCalendar();
+              showToast(t.uiExtra.toastEnterNewCode);
+            }}
+            onStartDemo={() => {
+              setDemoModeActive(true);
+              setSiteSection('calendar');
+              try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('tab', 'calendar');
+                url.searchParams.set('demo', 'true');
+                window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+              } catch {
+                // Ignore history errors
+              }
+              showToast(t.uiExtra.toastDemoStarted);
+            }}
+            onResetHome={() => {
+              if (suspendedLicenseKey) {
+                handleLockCalendar();
+              }
+              handleGoHome();
+            }}
+          />
+        )}
+
+        {!showOwnerLogin && isSiteUnlocked && siteSection === 'home' && (
           <HomeView
             siteData={siteData}
             vipPassActive={vipPassActive}
@@ -542,7 +993,7 @@ export default function App() {
           />
         )}
 
-        {siteSection === 'designs' && (
+        {!showOwnerLogin && isSiteUnlocked && siteSection === 'designs' && (
           <DesignStoreView
             siteData={siteData}
             vipPassActive={vipPassActive}
@@ -553,36 +1004,99 @@ export default function App() {
           />
         )}
 
-        {siteSection === 'website' && (
+        {!showOwnerLogin && isSiteUnlocked && siteSection === 'website' && (
           <WebsitePackageView
             siteData={siteData}
             vipPassActive={vipPassActive}
+            isOwner={ownerAuthenticated}
             onToggleVipPass={setVipPassActive}
             onNavigate={navigateSection}
             onToast={showToast}
           />
         )}
 
-        {siteSection === 'courses' && (
-          <CoursesView siteData={siteData} onToast={showToast} />
-        )}
-
-        {siteSection === 'owner' && (
-          <OwnerPanelView
+        {!showOwnerLogin && isSiteUnlocked && siteSection === 'courses' && (
+          <CoursesView
             siteData={siteData}
-            vipPassActive={vipPassActive}
-            onUpdateSiteData={setSiteData}
-            onToggleVipPass={setVipPassActive}
+            onNavigate={navigateSection}
             onToast={showToast}
           />
         )}
 
-        {siteSection === 'calendar' && (
+        {!showOwnerLogin && isSiteUnlocked && siteSection === 'owner' && ownerAuthenticated && (
+          <OwnerPanelView
+            siteData={siteData}
+            vipPassActive={vipPassActive}
+            isOwner={ownerAuthenticated}
+            isCalendarUnlockedOnDevice={isCalendarUnlocked}
+            onUpdateSiteData={updateSiteData}
+            onToggleVipPass={setVipPassActive}
+            onUnlockCalendarOnDevice={handleUnlockCalendar}
+            onLockCalendarOnDevice={handleTestLockScreen}
+            onGoHome={handleGoHome}
+            onLogoutOwner={handleLogoutOwner}
+            onToast={showToast}
+          />
+        )}
+
+        {!showOwnerLogin && isSiteUnlocked && siteSection === 'owner' && !ownerAuthenticated && (
+          <OwnerLoginGate
+            siteData={siteData}
+            onSuccess={handleOwnerLoginSuccess}
+            onBack={() => navigateSection('home')}
+          />
+        )}
+
+        {!showOwnerLogin && (isDemoMode || (isSiteUnlocked && siteSection === 'calendar')) && canViewCalendar && (
           <div className="space-y-5">
+            {isDemoMode && (
+              <div
+                role="region"
+                aria-label="Demo Mode Notice"
+                className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3"
+              >
+                <div className="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm font-semibold text-amber-950 dark:text-amber-200 font-bengali">
+                  <Eye className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+                  <span>{t.demo.bannerText}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleGoHome}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-amber-400 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-950/60 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Home className="w-3.5 h-3.5" />
+                    <span>{t.common.home}</span>
+                  </button>
+                  <a
+                    href={demoBuyWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors whitespace-nowrap"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>{t.common.buyFullAccess}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDemoModeActive(false);
+                      setDemoBlockedAction(null);
+                      clearDemoQueryParam();
+                    }}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-amber-400 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-950/60 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>{t.common.enterAccessCode}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Calendar Studio Sub-Navigation & Export Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
-                {CALENDAR_SUB_TABS.map((item) => {
+              <div className="inline-flex flex-wrap p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
+                {calendarSubTabs.map((item) => {
                   const active = activeView === item.id;
                   return (
                     <button
@@ -601,14 +1115,56 @@ export default function App() {
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setExportModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Export Excel / PDF / SVG</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleGoHome}
+                  title={t.common.backToHome}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Home className="w-3.5 h-3.5" />
+                  <span>{t.common.home}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShareCalendarLink}
+                  title="Share Calendar Link (/?tab=calendar)"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                  <span>{t.common.share}</span>
+                </button>
+
+                {!isDemoMode && !siteData.calendarAccess?.freeForEveryone && (unlockedCalendarCode || ownerAuthenticated) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleLockCalendarFromToolbar();
+                    }}
+                    title={t.calendar.lockChangeCode}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                    <span className="hidden sm:inline">{t.calendar.lockChangeCode}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isDemoMode) {
+                      setDemoBlockedAction(t.calendar.exportBtn);
+                      return;
+                    }
+                    setExportModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{t.calendar.exportBtn}</span>
+                </button>
+              </div>
             </div>
 
             {/* Workspace Context, Location Selector, 4-Way Calendar Mode & Calibration Toolbar */}
@@ -616,9 +1172,9 @@ export default function App() {
               {/* Location-Based Bengali & Arabic Date Bar */}
               <div className="pb-3 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 font-bengali">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
                     <MapPin className="w-4 h-4 shrink-0" />
-                    <span>লোকেশন অনুযায়ী বাংলা ও আরবি তারিখ:</span>
+                    <span>{t.calendar.locationLabel}</span>
                   </span>
 
                   <select
@@ -631,7 +1187,7 @@ export default function App() {
                   >
                     {CALENDAR_LOCATIONS.map((loc) => (
                       <option key={loc.id} value={loc.id}>
-                        {loc.nameBn} — {loc.nameEn}
+                        {appLang === 'bn' ? `${loc.nameBn} — ${loc.nameEn}` : loc.nameEn}
                       </option>
                     ))}
                   </select>
@@ -640,25 +1196,27 @@ export default function App() {
                     type="button"
                     onClick={handleAutoDetectLocation}
                     disabled={detectingLocation}
-                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-semibold font-bengali transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <LocateFixed className="w-3.5 h-3.5 shrink-0" />
                     <span>
-                      {detectingLocation ? 'খোঁজা হচ্ছে...' : 'আমার লোকেশন দিন'}
+                      {detectingLocation ? t.calendar.detecting : t.calendar.myLocation}
                     </span>
                   </button>
                 </div>
 
-                <div className="text-xs text-slate-600 dark:text-slate-400 font-bengali">
+                <div className="text-xs text-slate-600 dark:text-slate-400">
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {getLocationPreset(settings.locationId).ruleSummaryBn}
+                    {appLang === 'bn'
+                      ? getLocationPreset(settings.locationId).ruleSummaryBn
+                      : getLocationPreset(settings.locationId).ruleSummaryEn}
                   </span>
                   {(settings.bengaliOffset !==
                     getLocationPreset(settings.locationId).bengaliOffset ||
                     settings.hijriOffset !==
                       getLocationPreset(settings.locationId).hijriOffset) && (
-                    <span className="ml-1.5 text-amber-700 dark:text-amber-400 font-medium">
-                      (কাস্টম অফসেট চালু)
+                    <span className="ms-1.5 text-amber-700 dark:text-amber-400 font-medium">
+                      {t.calendar.customOffsetActive}
                     </span>
                   )}
                 </div>
@@ -684,7 +1242,13 @@ export default function App() {
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
                       >
-                        {tab.label}
+                        {tab.id === 'all'
+                          ? t.calendar.modeAll
+                          : tab.id === 'english'
+                            ? t.calendar.modeEnglish
+                            : tab.id === 'bengali'
+                              ? t.calendar.modeBengali
+                              : t.calendar.modeArabic}
                       </button>
                     ))}
                   </div>
@@ -692,10 +1256,10 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleJumpToday}
-                    className="text-xs sm:text-sm text-left hover:underline font-bengali text-slate-700 dark:text-slate-300 cursor-pointer"
+                    className={`text-xs sm:text-sm ${isRtl ? 'text-right' : 'text-left'} hover:underline text-slate-700 dark:text-slate-300 cursor-pointer`}
                   >
                     <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                      Today:{' '}
+                      {t.calendar.today}:{' '}
                     </span>
                     {settings.calendarMode === 'bengali' ? (
                       <span className="tabular-nums">
@@ -756,26 +1320,23 @@ export default function App() {
 
                   {settings.calendarMode === 'all' && (
                     <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
-                      {(
-                        [
-                          { id: 'en', label: 'EN' },
-                          { id: 'bn', label: 'বাংলা' },
-                          { id: 'ar', label: 'عربي' },
-                        ] as const
-                      ).map((l) => (
+                      {LANGUAGE_OPTIONS.map((l) => (
                         <button
                           key={l.id}
                           type="button"
-                          onClick={() => updateSettings({ language: l.id })}
+                          onClick={() => {
+                            setAppLang(l.id);
+                            updateSettings({ language: l.id });
+                          }}
                           className={`px-2 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                            l.id === 'ar' ? 'font-arabic' : 'font-bengali'
+                            l.id === 'ur' ? 'font-urdu' : l.id === 'ar' ? 'font-arabic' : 'font-bengali'
                           } ${
                             settings.language === l.id
                               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                               : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
-                          {l.label}
+                          {l.id === 'en' ? 'EN' : l.nativeLabel}
                         </button>
                       ))}
                     </div>
@@ -792,7 +1353,7 @@ export default function App() {
                     }`}
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>Settings</span>
+                    <span>{t.calendar.settings}</span>
                   </button>
                 </div>
               </div>
@@ -801,7 +1362,7 @@ export default function App() {
                 <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
                   <div>
                     <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Bengali Calendar System
+                      {t.calendar.bengaliSystem}
                     </label>
                     <select
                       value={settings.bengaliSystem}
@@ -821,7 +1382,7 @@ export default function App() {
 
                   <div>
                     <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Bengali Date Offset (বাংলা তারিখ)
+                      {t.calendar.bengaliOffset}
                     </label>
                     <div className="grid grid-cols-5 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
                       {[-2, -1, 0, 1, 2].map((offset) => (
@@ -843,7 +1404,7 @@ export default function App() {
 
                   <div>
                     <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Hijri Calculation Method
+                      {t.calendar.hijriSystem}
                     </label>
                     <select
                       value={settings.hijriSystem}
@@ -859,7 +1420,7 @@ export default function App() {
 
                   <div>
                     <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Hijri Crescent Offset (হিজরি তারিখ)
+                      {t.calendar.hijriOffset}
                     </label>
                     <div className="grid grid-cols-5 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
                       {[-2, -1, 0, 1, 2].map((offset) => (
@@ -881,7 +1442,7 @@ export default function App() {
 
                   <div>
                     <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Weekend &amp; Week Start
+                      {t.calendar.weekendStart}
                     </label>
                     <div className="grid grid-cols-2 gap-1.5">
                       <select
@@ -914,16 +1475,15 @@ export default function App() {
                   <div className="sm:col-span-2 lg:col-span-5 pt-3 mt-1 border-t border-slate-200 dark:border-slate-800">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                       <span className="font-bold text-slate-800 dark:text-slate-100 text-xs">
-                        Calendar Design Controls (ক্যালেন্ডার ডিজাইন ও লেআউট)
+                        {t.calendar.designControls}
                       </span>
                       <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                        Active:{' '}
-                        {settings.pageLayout === 'portrait' ? 'Portrait' : 'Landscape'} · Days:{' '}
-                        {settings.weekdayPosition === 'side' ? 'Side' : 'Top'} ·{' '}
+                        {settings.pageLayout === 'portrait' ? t.calendar.portrait : t.calendar.landscape} ·{' '}
+                        {settings.weekdayPosition === 'side' ? t.calendar.side : t.calendar.top} ·{' '}
                         {resolveEffectiveSideAlignment(settings) === 'right'
-                          ? 'Right Side'
-                          : 'Left Side'}{' '}
-                        ({settings.languageDirection === 'auto' ? 'Auto' : 'Manual'})
+                          ? t.calendar.right
+                          : t.calendar.left}{' '}
+                        ({settings.languageDirection === 'auto' ? t.calendar.auto : t.calendar.manual})
                       </span>
                     </div>
 
@@ -931,20 +1491,20 @@ export default function App() {
                       {/* Page Layout */}
                       <div>
                         <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                          Page Layout (পৃষ্ঠার মাপ)
+                          {t.calendar.pageLayout}
                         </label>
                         <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
                           {(
                             [
-                              { id: 'portrait', label: 'Portrait' },
-                              { id: 'landscape', label: 'Landscape' },
+                              { id: 'portrait', label: t.calendar.portrait },
+                              { id: 'landscape', label: t.calendar.landscape },
                             ] as { id: PageLayout; label: string }[]
                           ).map((opt) => (
                             <button
                               key={opt.id}
                               type="button"
                               onClick={() => updateSettings({ pageLayout: opt.id })}
-                              className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap font-bengali ${
+                              className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                                 settings.pageLayout === opt.id
                                   ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
                                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -959,20 +1519,20 @@ export default function App() {
                       {/* Day Name Position (Weekday Headers) */}
                       <div>
                         <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                          Day Name (বারের নাম)
+                          {t.calendar.dayNamePos}
                         </label>
                         <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
                           {(
                             [
-                              { id: 'top', label: 'Top (উপরে)' },
-                              { id: 'side', label: 'Side (পাশে)' },
+                              { id: 'top', label: t.calendar.top },
+                              { id: 'side', label: t.calendar.side },
                             ] as { id: WeekdayPosition; label: string }[]
                           ).map((opt) => (
                             <button
                               key={opt.id}
                               type="button"
                               onClick={() => updateSettings({ weekdayPosition: opt.id })}
-                              className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap font-bengali ${
+                              className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                                 settings.weekdayPosition === opt.id
                                   ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
                                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -987,20 +1547,20 @@ export default function App() {
                       {/* Language Direction */}
                       <div>
                         <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                          Language Direction (ভাষার দিক)
+                          {t.calendar.langDir}
                         </label>
                         <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
                           {(
                             [
-                              { id: 'auto', label: 'Auto (স্বয়ংক্রিয়)' },
-                              { id: 'manual', label: 'Manual (নিজস্ব)' },
+                              { id: 'auto', label: t.calendar.auto },
+                              { id: 'manual', label: t.calendar.manual },
                             ] as { id: LanguageDirection; label: string }[]
                           ).map((opt) => (
                             <button
                               key={opt.id}
                               type="button"
                               onClick={() => updateSettings({ languageDirection: opt.id })}
-                              className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap font-bengali ${
+                              className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                                 settings.languageDirection === opt.id
                                   ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
                                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -1015,13 +1575,13 @@ export default function App() {
                       {/* Side Alignment */}
                       <div>
                         <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                          Side Alignment (ডান / বাঁ পাশ)
+                          {t.calendar.sideAlign}
                         </label>
                         <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
                           {(
                             [
-                              { id: 'left', label: 'Left (বাঁ পাশে)' },
-                              { id: 'right', label: 'Right (ডান পাশে)' },
+                              { id: 'left', label: t.calendar.left },
+                              { id: 'right', label: t.calendar.right },
                             ] as { id: SideAlignment; label: string }[]
                           ).map((opt) => {
                             const active = resolveEffectiveSideAlignment(settings) === opt.id;
@@ -1035,7 +1595,7 @@ export default function App() {
                                     sideAlignment: opt.id,
                                   })
                                 }
-                                className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap font-bengali ${
+                                className={`h-8 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                                   active
                                     ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -1048,6 +1608,11 @@ export default function App() {
                         </div>
                       </div>
                     </div>
+
+                    <DesignCustomizationPanel
+                      settings={settings}
+                      onUpdateSettings={updateSettings}
+                    />
                   </div>
                 </div>
               )}
@@ -1066,6 +1631,10 @@ export default function App() {
                 onAddEventForDate={handleAddEventForDate}
                 onEditEvent={handleEditEvent}
                 onDeleteEvent={handleDeleteEvent}
+                onUpdateHijriOffset={(offset) => updateSettings({ hijriOffset: offset })}
+                isDemoMode={isDemoMode}
+                demoCenterName={siteData.profile.centerName}
+                onDemoBlocked={setDemoBlockedAction}
               />
             )}
 
@@ -1076,6 +1645,9 @@ export default function App() {
                 events={events}
                 onChangeYear={(y) => setViewYear(y)}
                 onJumpToMonth={handleJumpToMonth}
+                isDemoMode={isDemoMode}
+                demoCenterName={siteData.profile.centerName}
+                onDemoBlocked={setDemoBlockedAction}
               />
             )}
 
@@ -1087,6 +1659,8 @@ export default function App() {
                 phone={siteData.profile.phone}
                 onUpdateHijriOffset={(offset) => updateSettings({ hijriOffset: offset })}
                 onToast={showToast}
+                isDemoMode={isDemoMode}
+                onDemoBlocked={setDemoBlockedAction}
               />
             )}
 
@@ -1095,12 +1669,17 @@ export default function App() {
                 settings={settings}
                 events={events}
                 onViewInCalendar={handleViewFromConverter}
+                isDemoMode={isDemoMode}
+                demoCenterName={siteData.profile.centerName}
               />
             )}
 
             {activeView === 'events' && (
               <EventAdminView
                 events={events}
+                settings={settings}
+                activeYear={viewYear}
+                onUpdateHijriOffset={(offset) => updateSettings({ hijriOffset: offset })}
                 onCreateNew={() => {
                   setEditingEvent(null);
                   setPrefillIso(undefined);
@@ -1110,6 +1689,9 @@ export default function App() {
                 onDelete={handleDeleteEvent}
                 onResetDefaults={handleResetDefaults}
                 onImportEvents={handleImportEvents}
+                isDemoMode={isDemoMode}
+                demoCenterName={siteData.profile.centerName}
+                onDemoBlocked={setDemoBlockedAction}
               />
             )}
           </div>
@@ -1121,12 +1703,13 @@ export default function App() {
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
-              <strong className="font-semibold text-slate-700 dark:text-slate-200">
-                {siteData.profile.directorName}
+              <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                © {new Date().getFullYear()} {siteData.profile.centerName}
               </strong>{' '}
-              · {siteData.profile.directorTitle} · Mob:{' '}
+              · {siteData.profile.directorName} · {siteData.profile.directorTitle} · {t.common.mob}:{' '}
               <a
                 href={`tel:+${siteData.profile.whatsappCountryCode}${siteData.profile.phone}`}
+                dir="ltr"
                 className="font-mono-tabular hover:text-emerald-700 dark:hover:text-emerald-400 underline-offset-2 hover:underline"
               >
                 {siteData.profile.phone}
@@ -1139,12 +1722,12 @@ export default function App() {
               className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
             >
               <WhatsAppGlyph />
-              <span>WhatsApp</span>
+              <span>{t.common.whatsapp}</span>
             </a>
           </span>
 
           <div className="flex flex-wrap items-center gap-4">
-            {SITE_NAV_ITEMS.map((item) => (
+            {visibleNavItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -1182,22 +1765,49 @@ export default function App() {
       />
 
       <ExportModal
-        isOpen={exportModalOpen}
+        isOpen={exportModalOpen && !isDemoMode}
         year={viewYear}
         month={viewMonth}
         selectedDate={selectedDate}
         defaultScope={activeView === 'annual' ? 'annual' : 'monthly'}
         settings={settings}
         events={events}
+        brandName={siteData.profile.centerName}
         onUpdateSettings={updateSettings}
         onClose={() => setExportModalOpen(false)}
         onExportComplete={showToast}
       />
 
+      <DemoRestrictedModal
+        isOpen={Boolean(isDemoMode && demoBlockedAction)}
+        actionLabel={demoBlockedAction}
+        siteData={siteData}
+        onClose={() => setDemoBlockedAction(null)}
+        onEnterAccessCode={() => {
+          setDemoBlockedAction(null);
+          setDemoModeActive(false);
+          clearDemoQueryParam();
+        }}
+      />
+
+      {showFloatingHome && (
+        <button
+          type="button"
+          onClick={handleGoHome}
+          aria-label={t.common.home}
+          className="lg:hidden fixed bottom-5 end-4 z-40 inline-flex items-center gap-1.5 h-11 px-4 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-lg border border-emerald-600 transition-colors cursor-pointer"
+        >
+          <Home className="w-4 h-4" />
+          <span>{t.common.home}</span>
+        </button>
+      )}
+
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg max-w-md"
+          className={`fixed right-4 lg:right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg max-w-md ${
+            showFloatingHome ? 'bottom-20 lg:bottom-5' : 'bottom-5'
+          }`}
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-700 shrink-0" />
           <span>{toast}</span>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ArrowLeft,
   Award,
   BookOpen,
   Briefcase,
@@ -9,19 +10,23 @@ import {
   MessageCircle,
   X,
 } from 'lucide-react';
-import { CourseItem, SiteData } from '../types/site';
+import { CourseItem, SiteData, SiteSection } from '../types/site';
 import { STUDIO_IMAGES } from '../data/defaultSiteData';
 import { buildWhatsAppUrl } from '../utils/siteStorage';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface CoursesViewProps {
   siteData: SiteData;
+  onNavigate?: (section: SiteSection) => void;
   onToast: (msg: string) => void;
 }
 
 export const CoursesView: React.FC<CoursesViewProps> = ({
   siteData,
+  onNavigate,
   onToast,
 }) => {
+  const { t, lang } = useLanguage();
   const { profile, courses } = siteData;
   const [enrollingCourse, setEnrollingCourse] = useState<CourseItem | null>(null);
   const [studentName, setStudentName] = useState('');
@@ -70,19 +75,32 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      {onNavigate && (
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+            <span>{t.common.backToHome}</span>
+          </button>
+        </div>
+      )}
+
       {/* Academy Header Banner */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-4">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
             <GraduationCap className="w-4 h-4" />
-            <span>{profile.centerName} · Courses &amp; Syllabus</span>
+            <span>{profile.centerName} · {t.nav.courses}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 font-bengali">
-            কম্পিউটার ও গ্রাফিক ডিজাইন কোর্সের সম্পূর্ণ সিলেবাস
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            {t.store.coursesHeroTitle}
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-bengali leading-relaxed">
-            এখানে প্রতিটি শিক্ষার্থীকে আলাদা কম্পিউটারে হাতে-কলমে প্র্যাকটিক্যাল ক্লাস করানো হয় — বাংলা, আরবি ও ইংরেজি টাইপিং থেকে শুরু করে প্রফেশনাল গ্রাফিক ডিজাইন, অফিস ম্যানেজমেন্ট ও অ্যাকাউন্টিং পর্যন্ত।
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            {t.store.coursesHeroDesc}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
@@ -90,16 +108,16 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               <div className="font-bold text-slate-900 dark:text-slate-100">
                 100% Practical Lab
               </div>
-              <div className="text-slate-500 dark:text-slate-400 font-bengali mt-0.5">
-                প্রতিজনের জন্য আলাদা কম্পিউটার
+              <div className="text-slate-500 dark:text-slate-400 mt-0.5">
+                {t.uiExtra.coursesSeparatePc}
               </div>
             </div>
             <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
               <div className="font-bold text-slate-900 dark:text-slate-100">
                 Verified Certificate
               </div>
-              <div className="text-slate-500 dark:text-slate-400 font-bengali mt-0.5">
-                কোর্স শেষে সার্টিফিকেট প্রদান
+              <div className="text-slate-500 dark:text-slate-400 mt-0.5">
+                {t.uiExtra.coursesCertificate}
               </div>
             </div>
             <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
@@ -150,9 +168,11 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                   <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50">
                     {course.titleEn}
                   </h2>
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400 font-bengali">
-                    {course.titleBn}
-                  </p>
+                  {lang === 'bn' && (
+                    <p className="text-sm font-medium text-slate-600 dark:text-slate-400 font-bengali">
+                      {course.titleBn}
+                    </p>
+                  )}
                   <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5" />
@@ -186,7 +206,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    <span>Enroll / Admission</span>
+                    <span>{t.store.enrollBtn}</span>
                   </button>
                 </div>
               </div>
@@ -196,7 +216,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                 <div className="lg:col-span-8 space-y-4">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                     <BookOpen className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                    <span>What You Will Learn (কী কী পড়ানো ও শেখানো হবে)</span>
+                    <span>{t.store.whatYouWillLearn}</span>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -221,10 +241,10 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                   </div>
                 </div>
 
-                <div className="lg:col-span-4 space-y-5 lg:border-l lg:border-slate-200 dark:lg:border-slate-800 lg:pl-6">
+                <div className="lg:col-span-4 space-y-5 lg:border-s lg:border-slate-200 dark:lg:border-slate-800 lg:ps-6">
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Software &amp; Tools Covered
+                      {t.store.softwareTools}
                     </h3>
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {course.softwareTools.map((tool) => (
@@ -241,7 +261,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
                   <div>
                     <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       <Briefcase className="w-3.5 h-3.5" />
-                      <span>Career &amp; Skill Outcomes</span>
+                      <span>{t.store.careerOutcomes}</span>
                     </div>
                     <ul className="mt-2.5 space-y-2 text-xs text-slate-600 dark:text-slate-300">
                       {course.careerOutcomes.map((out) => (

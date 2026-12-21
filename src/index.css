@@ -3,9 +3,10 @@
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Bengali', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Bengali', 'Cairo', 'Noto Naskh Arabic', system-ui, -apple-system, sans-serif;
     --font-bengali: 'Noto Sans Bengali', 'Plus Jakarta Sans', system-ui, sans-serif;
-    --font-arabic: 'Noto Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-arabic: 'Cairo', 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-urdu: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', 'Cairo', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   }
 
@@ -14,12 +15,68 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
+  html[data-lang="bn"] body {
+    font-family: var(--font-bengali);
+  }
+
+  html[data-lang="ar"] body {
+    font-family: var(--font-arabic);
+  }
+
+  html[data-lang="ur"] body {
+    font-family: var(--font-urdu);
+    line-height: 1.85;
+  }
+
+  html[data-lang="ur"] button,
+  html[data-lang="ur"] a,
+  html[data-lang="ur"] input,
+  html[data-lang="ur"] select,
+  html[data-lang="ur"] textarea {
+    font-family: var(--font-urdu);
+  }
+
+  html[data-lang="ar"] button,
+  html[data-lang="ar"] a,
+  html[data-lang="ar"] input,
+  html[data-lang="ar"] select,
+  html[data-lang="ar"] textarea {
+    font-family: var(--font-arabic);
+  }
+
+  html[data-lang="bn"] button,
+  html[data-lang="bn"] a,
+  html[data-lang="bn"] input,
+  html[data-lang="bn"] select,
+  html[data-lang="bn"] textarea {
+    font-family: var(--font-bengali);
+  }
+
+  /* Keep explicit technical fonts crisp even inside RTL/Urdu modes */
+  html[data-lang="ur"] .font-mono-tabular,
+  html[data-lang="ar"] .font-mono-tabular {
+    font-family: var(--font-mono);
+  }
+
+  html[data-lang="ur"] .font-arabic {
+    font-family: var(--font-arabic);
+  }
+
+  html[data-lang="ur"] .font-bengali,
+  html[data-lang="ar"] .font-bengali {
+    font-family: inherit;
+  }
+
   .font-bengali {
     font-family: var(--font-bengali);
   }
 
   .font-arabic {
     font-family: var(--font-arabic);
+  }
+
+  .font-urdu {
+    font-family: var(--font-urdu);
   }
 
   .font-mono-tabular {

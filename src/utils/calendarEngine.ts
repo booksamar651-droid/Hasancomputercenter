@@ -13,58 +13,58 @@ import {
 } from '../types/calendar';
 
 export const BENGALI_MONTHS = [
-  { en: 'Boishakh', bn: 'বৈশাখ', seasonEn: 'Grishma (Summer)', seasonBn: 'গ্রীষ্ম' },
-  { en: 'Joishtho', bn: 'জ্যৈষ্ঠ', seasonEn: 'Grishma (Summer)', seasonBn: 'গ্রীষ্ম' },
-  { en: 'Asharh', bn: 'আষাঢ়', seasonEn: 'Barsha (Monsoon)', seasonBn: 'বর্ষা' },
-  { en: 'Srabon', bn: 'শ্রাবণ', seasonEn: 'Barsha (Monsoon)', seasonBn: 'বর্ষা' },
-  { en: 'Bhadro', bn: 'ভাদ্র', seasonEn: 'Shorot (Autumn)', seasonBn: 'শরৎ' },
-  { en: 'Ashwin', bn: 'আশ্বিন', seasonEn: 'Shorot (Autumn)', seasonBn: 'শরৎ' },
-  { en: 'Kartik', bn: 'কার্তিক', seasonEn: 'Hemonto (Late Autumn)', seasonBn: 'হেমন্ত' },
-  { en: 'Ogrohayon', bn: 'অগ্রহায়ণ', seasonEn: 'Hemonto (Late Autumn)', seasonBn: 'হেমন্ত' },
-  { en: 'Poush', bn: 'পৌষ', seasonEn: 'Sheet (Winter)', seasonBn: 'শীত' },
-  { en: 'Magh', bn: 'মাঘ', seasonEn: 'Sheet (Winter)', seasonBn: 'শীত' },
-  { en: 'Falgun', bn: 'ফাল্গুন', seasonEn: 'Bosonto (Spring)', seasonBn: 'বসন্ত' },
-  { en: 'Chaitra', bn: 'চৈত্র', seasonEn: 'Bosonto (Spring)', seasonBn: 'বসন্ত' },
+  { en: 'Boishakh', bn: 'বৈশাখ', ur: 'بیساکھ', ar: 'بيشاك', seasonEn: 'Grishma (Summer)', seasonBn: 'গ্রীষ্ম', seasonUr: 'گرمی', seasonAr: 'الصيف' },
+  { en: 'Joishtho', bn: 'জ্যৈষ্ঠ', ur: 'جیٹھ', ar: 'جويشتو', seasonEn: 'Grishma (Summer)', seasonBn: 'গ্রীষ্ম', seasonUr: 'گرمی', seasonAr: 'الصيف' },
+  { en: 'Asharh', bn: 'আষাঢ়', ur: 'آساڑھ', ar: 'أشار', seasonEn: 'Barsha (Monsoon)', seasonBn: 'বর্ষা', seasonUr: 'برسات', seasonAr: 'المطر' },
+  { en: 'Srabon', bn: 'শ্রাবণ', ur: 'ساون', ar: 'سرابون', seasonEn: 'Barsha (Monsoon)', seasonBn: 'বর্ষা', seasonUr: 'برسات', seasonAr: 'المطر' },
+  { en: 'Bhadro', bn: 'ভাদ্র', ur: 'بھادوں', ar: 'بادرو', seasonEn: 'Shorot (Autumn)', seasonBn: 'শরৎ', seasonUr: 'خزاں اوائل', seasonAr: 'الخريف المبكر' },
+  { en: 'Ashwin', bn: 'আশ্বিন', ur: 'آسوج', ar: 'أشوين', seasonEn: 'Shorot (Autumn)', seasonBn: 'শরৎ', seasonUr: 'خزاں اوائل', seasonAr: 'الخريف المبكر' },
+  { en: 'Kartik', bn: 'কার্তিক', ur: 'کاتک', ar: 'كارتيك', seasonEn: 'Hemonto (Late Autumn)', seasonBn: 'হেমন্ত', seasonUr: 'خزاں', seasonAr: 'الخريف' },
+  { en: 'Ogrohayon', bn: 'অগ্রহায়ণ', ur: 'اگہن', ar: 'أوغروهايون', seasonEn: 'Hemonto (Late Autumn)', seasonBn: 'হেমন্ত', seasonUr: 'خزاں', seasonAr: 'الخريف' },
+  { en: 'Poush', bn: 'পৌষ', ur: 'پوس', ar: 'بوش', seasonEn: 'Sheet (Winter)', seasonBn: 'শীত', seasonUr: 'سردی', seasonAr: 'الشتاء' },
+  { en: 'Magh', bn: 'মাঘ', ur: 'ماگھ', ar: 'ماغ', seasonEn: 'Sheet (Winter)', seasonBn: 'শীত', seasonUr: 'سردی', seasonAr: 'الشتاء' },
+  { en: 'Falgun', bn: 'ফাল্গুন', ur: 'پھاگن', ar: 'فالغون', seasonEn: 'Bosonto (Spring)', seasonBn: 'বসন্ত', seasonUr: 'بہار', seasonAr: 'الربيع' },
+  { en: 'Chaitra', bn: 'চৈত্র', ur: 'چیت', ar: 'تشايترا', seasonEn: 'Bosonto (Spring)', seasonBn: 'বসন্ত', seasonUr: 'بہار', seasonAr: 'الربيع' },
 ] as const;
 
 export const HIJRI_MONTHS = [
-  { en: 'Muharram', shortEn: 'Muh', bn: 'মহররম', ar: 'محرم' },
-  { en: 'Safar', shortEn: 'Saf', bn: 'সফর', ar: 'صفر' },
-  { en: "Rabi' al-Awwal", shortEn: 'Rab I', bn: 'রবিউল আউয়াল', ar: 'ربيع الأول' },
-  { en: "Rabi' al-Thani", shortEn: 'Rab II', bn: 'রবিউস সানি', ar: 'ربيع الآخر' },
-  { en: 'Jumada al-Ula', shortEn: 'Jum I', bn: 'জমাদিউল আউয়াল', ar: 'جمادى الأولى' },
-  { en: 'Jumada al-Akhirah', shortEn: 'Jum II', bn: 'জমাদিউস সানি', ar: 'جمادى الآخرة' },
-  { en: 'Rajab', shortEn: 'Raj', bn: 'রজব', ar: 'رجب' },
-  { en: "Sha'ban", shortEn: 'Sha', bn: 'শাবান', ar: 'شعبان' },
-  { en: 'Ramadan', shortEn: 'Ram', bn: 'রমজান', ar: 'رمضان' },
-  { en: 'Shawwal', shortEn: 'Shw', bn: 'শাওয়াল', ar: 'شوال' },
-  { en: "Dhu al-Qi'dah", shortEn: 'Dhu Q', bn: 'জিলকদ', ar: 'ذو القعدة' },
-  { en: 'Dhu al-Hijjah', shortEn: 'Dhu H', bn: 'জিলহজ', ar: 'ذو الحجة' },
+  { en: 'Muharram', shortEn: 'Muh', bn: 'মহররম', ur: 'محرم الحرام', ar: 'محرم' },
+  { en: 'Safar', shortEn: 'Saf', bn: 'সফর', ur: 'صفر المظفر', ar: 'صفر' },
+  { en: "Rabi' al-Awwal", shortEn: 'Rab I', bn: 'রবিউল আউয়াল', ur: 'ربیع الاول', ar: 'ربيع الأول' },
+  { en: "Rabi' al-Thani", shortEn: 'Rab II', bn: 'রবিউস সানি', ur: 'ربیع الثانی', ar: 'ربيع الآخر' },
+  { en: 'Jumada al-Ula', shortEn: 'Jum I', bn: 'জমাদিউল আউয়াল', ur: 'جمادی الاولیٰ', ar: 'جمادى الأولى' },
+  { en: 'Jumada al-Akhirah', shortEn: 'Jum II', bn: 'জমাদিউস সানি', ur: 'جمادی الثانیہ', ar: 'جمادى الآخرة' },
+  { en: 'Rajab', shortEn: 'Raj', bn: 'রজব', ur: 'رجب المرجب', ar: 'رجب' },
+  { en: "Sha'ban", shortEn: 'Sha', bn: 'শাবান', ur: 'شعبان المعظم', ar: 'شعبان' },
+  { en: 'Ramadan', shortEn: 'Ram', bn: 'রমজান', ur: 'رمضان المبارک', ar: 'رمضان' },
+  { en: 'Shawwal', shortEn: 'Shw', bn: 'শাওয়াল', ur: 'شوال المکرم', ar: 'شوال' },
+  { en: "Dhu al-Qi'dah", shortEn: 'Dhu Q', bn: 'জিলকদ', ur: 'ذوالقعدۃ', ar: 'ذو القعدة' },
+  { en: 'Dhu al-Hijjah', shortEn: 'Dhu H', bn: 'জিলহজ', ur: 'ذوالحجۃ', ar: 'ذو الحجة' },
 ] as const;
 
 export const GREGORIAN_MONTHS = [
-  { en: 'January', shortEn: 'Jan', bn: 'জানুয়ারি', ar: 'يناير' },
-  { en: 'February', shortEn: 'Feb', bn: 'ফেব্রুয়ারি', ar: 'فبراير' },
-  { en: 'March', shortEn: 'Mar', bn: 'মার্চ', ar: 'مارس' },
-  { en: 'April', shortEn: 'Apr', bn: 'এপ্রিল', ar: 'أبريل' },
-  { en: 'May', shortEn: 'May', bn: 'মে', ar: 'مايو' },
-  { en: 'June', shortEn: 'Jun', bn: 'জুন', ar: 'يونيو' },
-  { en: 'July', shortEn: 'Jul', bn: 'জুলাই', ar: 'يوليو' },
-  { en: 'August', shortEn: 'Aug', bn: 'আগস্ট', ar: 'أغسطس' },
-  { en: 'September', shortEn: 'Sep', bn: 'সেপ্টেম্বর', ar: 'سبتمبر' },
-  { en: 'October', shortEn: 'Oct', bn: 'অক্টোবর', ar: 'أكتوبر' },
-  { en: 'November', shortEn: 'Nov', bn: 'নভেম্বর', ar: 'نوفمبر' },
-  { en: 'December', shortEn: 'Dec', bn: 'ডিসেম্বর', ar: 'ديسمبر' },
+  { en: 'January', shortEn: 'Jan', bn: 'জানুয়ারি', ur: 'جنوری', ar: 'يناير' },
+  { en: 'February', shortEn: 'Feb', bn: 'ফেব্রুয়ারি', ur: 'فروری', ar: 'فبراير' },
+  { en: 'March', shortEn: 'Mar', bn: 'মার্চ', ur: 'مارچ', ar: 'مارس' },
+  { en: 'April', shortEn: 'Apr', bn: 'এপ্রিল', ur: 'اپریل', ar: 'أبريل' },
+  { en: 'May', shortEn: 'May', bn: 'মে', ur: 'مئی', ar: 'مايو' },
+  { en: 'June', shortEn: 'Jun', bn: 'জুন', ur: 'جون', ar: 'يونيو' },
+  { en: 'July', shortEn: 'Jul', bn: 'জুলাই', ur: 'جولائی', ar: 'يوليو' },
+  { en: 'August', shortEn: 'Aug', bn: 'আগস্ট', ur: 'اگست', ar: 'أغسطس' },
+  { en: 'September', shortEn: 'Sep', bn: 'সেপ্টেম্বর', ur: 'ستمبر', ar: 'سبتمبر' },
+  { en: 'October', shortEn: 'Oct', bn: 'অক্টোবর', ur: 'اکتوبر', ar: 'أكتوبر' },
+  { en: 'November', shortEn: 'Nov', bn: 'নভেম্বর', ur: 'نومبر', ar: 'نوفمبر' },
+  { en: 'December', shortEn: 'Dec', bn: 'ডিসেম্বর', ur: 'دسمبر', ar: 'ديسمبر' },
 ] as const;
 
 export const WEEKDAYS = [
-  { en: 'Sunday', shortEn: 'Sun', bn: 'রবিবার', shortBn: 'রবি', ar: 'الأحد', shortAr: 'أحد' },
-  { en: 'Monday', shortEn: 'Mon', bn: 'সোমবার', shortBn: 'সোম', ar: 'الإثنين', shortAr: 'إثنين' },
-  { en: 'Tuesday', shortEn: 'Tue', bn: 'মঙ্গলবার', shortBn: 'মঙ্গল', ar: 'الثلاثاء', shortAr: 'ثلاثاء' },
-  { en: 'Wednesday', shortEn: 'Wed', bn: 'বুধবার', shortBn: 'বুধ', ar: 'الأربعاء', shortAr: 'أربعاء' },
-  { en: 'Thursday', shortEn: 'Thu', bn: 'বৃহস্পতিবার', shortBn: 'বৃহঃ', ar: 'الخميس', shortAr: 'خميس' },
-  { en: 'Friday', shortEn: 'Fri', bn: 'শুক্রবার', shortBn: 'শুক্র', ar: 'الجمعة', shortAr: 'جمعة' },
-  { en: 'Saturday', shortEn: 'Sat', bn: 'শনিবার', shortBn: 'শনি', ar: 'السبت', shortAr: 'سبت' },
+  { en: 'Sunday', shortEn: 'Sun', bn: 'রবিবার', shortBn: 'রবি', ur: 'اتوار', shortUr: 'اتوار', ar: 'الأحد', shortAr: 'أحد' },
+  { en: 'Monday', shortEn: 'Mon', bn: 'সোমবার', shortBn: 'সোম', ur: 'پیر', shortUr: 'پیر', ar: 'الإثنين', shortAr: 'إثنين' },
+  { en: 'Tuesday', shortEn: 'Tue', bn: 'মঙ্গলবার', shortBn: 'মঙ্গল', ur: 'منگل', shortUr: 'منگل', ar: 'الثلاثاء', shortAr: 'ثلاثاء' },
+  { en: 'Wednesday', shortEn: 'Wed', bn: 'বুধবার', shortBn: 'বুধ', ur: 'بدھ', shortUr: 'بدھ', ar: 'الأربعاء', shortAr: 'أربعاء' },
+  { en: 'Thursday', shortEn: 'Thu', bn: 'বৃহস্পতিবার', shortBn: 'বৃহঃ', ur: 'جمعرات', shortUr: 'جمعرات', ar: 'الخميس', shortAr: 'خميس' },
+  { en: 'Friday', shortEn: 'Fri', bn: 'শুক্রবার', shortBn: 'শুক্র', ur: 'جمعہ', shortUr: 'جمعہ', ar: 'الجمعة', shortAr: 'جمعة' },
+  { en: 'Saturday', shortEn: 'Sat', bn: 'শনিবার', shortBn: 'শনি', ur: 'ہفتہ', shortUr: 'ہفتہ', ar: 'السبت', shortAr: 'سبت' },
 ] as const;
 
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -80,7 +80,7 @@ export function toArabicDigits(input: number | string): string {
 
 export function formatNum(input: number | string, lang: DisplayLanguage): string {
   if (lang === 'bn') return toBengaliDigits(input);
-  if (lang === 'ar') return toArabicDigits(input);
+  if (lang === 'ar' || lang === 'ur') return toArabicDigits(input);
   return String(input);
 }
 
@@ -94,7 +94,7 @@ export function getEffectiveLang(settings: CalendarSettings): DisplayLanguage {
 export function getEventTitle(event: CalendarEvent, settings: CalendarSettings): string {
   const lang = getEffectiveLang(settings);
   if (lang === 'bn') return event.titleBn || event.titleEn;
-  if (lang === 'ar') return event.titleAr || event.titleEn;
+  if (lang === 'ar' || lang === 'ur') return event.titleAr || event.titleEn;
   return event.titleEn;
 }
 
@@ -106,6 +106,7 @@ export function getWeekdayLabel(
   const wd = WEEKDAYS[wdIndex];
   const lang = getEffectiveLang(settings);
   if (lang === 'bn') return short ? wd.shortBn : wd.bn;
+  if (lang === 'ur') return short ? wd.shortUr : wd.ur;
   if (lang === 'ar') return short ? wd.shortAr : wd.ar;
   return short ? wd.shortEn : wd.en;
 }
@@ -265,6 +266,8 @@ export function gregorianToBengali(
     day: offset + 1,
     monthNameEn: monthInfo.en,
     monthNameBn: monthInfo.bn,
+    monthNameUr: monthInfo.ur,
+    monthNameAr: monthInfo.ar,
     seasonEn: monthInfo.seasonEn,
     seasonBn: monthInfo.seasonBn,
   };
@@ -392,6 +395,7 @@ export function gregorianToHijri(
     day,
     monthNameEn: info.en,
     monthNameBn: info.bn,
+    monthNameUr: info.ur,
     monthNameAr: info.ar,
   };
 }
@@ -426,8 +430,19 @@ export function doesEventMatchDay(
   event: CalendarEvent,
   gregorian: SimpleDate,
   bengali: BengaliDate,
-  hijri: HijriDate
+  hijri: HijriDate,
+  settings?: Pick<CalendarSettings, 'hijriSystem' | 'hijriOffset'>
 ): boolean {
+  if (event.specialRule === 'last-friday-ramadan') {
+    if (hijri.month !== 9 || getDayOfWeek(gregorian) !== 5) return false;
+    const nextFriday = addDays(gregorian, 7);
+    const nextHijri = gregorianToHijri(
+      nextFriday,
+      settings?.hijriSystem ?? 'umalqura',
+      settings?.hijriOffset ?? 0
+    );
+    return nextHijri.month !== 9;
+  }
   if (event.recurrence === 'fixed-gregorian') {
     return event.gregorianDate === toIsoDate(gregorian);
   }
@@ -443,6 +458,110 @@ export function doesEventMatchDay(
   return false;
 }
 
+export function formatDateDDMMYYYY(d: SimpleDate): string {
+  return `${String(d.day).padStart(2, '0')}/${String(d.month).padStart(2, '0')}/${d.year}`;
+}
+
+export function formatShortDateWithDay(
+  d: SimpleDate,
+  dayOfWeek: number,
+  lang: DisplayLanguage
+): string {
+  const wd = WEEKDAYS[dayOfWeek];
+  const m = GREGORIAN_MONTHS[d.month - 1];
+  if (lang === 'bn') {
+    return `${toBengaliDigits(d.day)} ${m.bn.slice(0, 5)} - ${wd.shortBn}`;
+  }
+  if (lang === 'ur') {
+    return `${toArabicDigits(d.day)} ${m.ur} - ${wd.shortUr}`;
+  }
+  if (lang === 'ar') {
+    return `${toArabicDigits(d.day)} ${m.ar} - ${wd.shortAr}`;
+  }
+  return `${String(d.day).padStart(2, '0')} ${m.shortEn} - ${wd.shortEn}`;
+}
+
+export interface ResolvedEventDate {
+  iso: string;
+  gregorian: SimpleDate;
+  dayOfWeek: number;
+  ddmmyyyy: string;
+  shortWithDay: string;
+  hijri: HijriDate;
+  bengali: BengaliDate;
+}
+
+/**
+ * Resolves exact Gregorian, Weekday, Hijri, and Bengali dates for an event within a given Gregorian year.
+ * Automatically updates when settings.hijriOffset or settings.hijriSystem changes.
+ */
+export function resolveEventDatesForYear(
+  event: CalendarEvent,
+  year: number,
+  settings: CalendarSettings
+): ResolvedEventDate[] {
+  const results: ResolvedEventDate[] = [];
+
+  if (event.recurrence === 'fixed-gregorian') {
+    const parsed = event.gregorianDate ? parseIsoDate(event.gregorianDate) : null;
+    if (!parsed || parsed.year !== year) return results;
+    const dow = getDayOfWeek(parsed);
+    const hijri = gregorianToHijri(parsed, settings.hijriSystem, settings.hijriOffset);
+    const bengali = gregorianToBengali(parsed, settings.bengaliSystem, settings.bengaliOffset);
+    results.push({
+      iso: toIsoDate(parsed),
+      gregorian: parsed,
+      dayOfWeek: dow,
+      ddmmyyyy: formatDateDDMMYYYY(parsed),
+      shortWithDay: formatShortDateWithDay(parsed, dow, 'en'),
+      hijri,
+      bengali,
+    });
+    return results;
+  }
+
+  if (event.recurrence === 'annual-gregorian') {
+    const m = event.month ?? 1;
+    const maxDay = getDaysInGregorianMonth(year, m);
+    const d = Math.min(event.day ?? 1, maxDay);
+    const date: SimpleDate = { year, month: m, day: d };
+    const dow = getDayOfWeek(date);
+    const hijri = gregorianToHijri(date, settings.hijriSystem, settings.hijriOffset);
+    const bengali = gregorianToBengali(date, settings.bengaliSystem, settings.bengaliOffset);
+    results.push({
+      iso: toIsoDate(date),
+      gregorian: date,
+      dayOfWeek: dow,
+      ddmmyyyy: formatDateDDMMYYYY(date),
+      shortWithDay: formatShortDateWithDay(date, dow, 'en'),
+      hijri,
+      bengali,
+    });
+    return results;
+  }
+
+  const daysInYear = isGregorianLeapYear(year) ? 366 : 365;
+  let cursor: SimpleDate = { year, month: 1, day: 1 };
+  for (let i = 0; i < daysInYear; i++) {
+    const bengali = gregorianToBengali(cursor, settings.bengaliSystem, settings.bengaliOffset);
+    const hijri = gregorianToHijri(cursor, settings.hijriSystem, settings.hijriOffset);
+    if (doesEventMatchDay(event, cursor, bengali, hijri, settings)) {
+      const dow = getDayOfWeek(cursor);
+      results.push({
+        iso: toIsoDate(cursor),
+        gregorian: cursor,
+        dayOfWeek: dow,
+        ddmmyyyy: formatDateDDMMYYYY(cursor),
+        shortWithDay: formatShortDateWithDay(cursor, dow, 'en'),
+        hijri,
+        bengali,
+      });
+    }
+    cursor = addDays(cursor, 1);
+  }
+  return results;
+}
+
 export function buildEnrichedDay(
   date: SimpleDate,
   isCurrentMonth: boolean,
@@ -454,7 +573,13 @@ export function buildEnrichedDay(
   const bengali = gregorianToBengali(date, settings.bengaliSystem, settings.bengaliOffset);
   const hijri = gregorianToHijri(date, settings.hijriSystem, settings.hijriOffset);
   const dayOfWeek = getDayOfWeek(date);
-  const matchedEvents = events.filter((ev) => doesEventMatchDay(ev, date, bengali, hijri));
+  const matchedEvents = events.filter((ev) =>
+    doesEventMatchDay(ev, date, bengali, hijri, settings)
+  );
+  const hasIslamicHoliday = matchedEvents.some((e) => e.category === 'islamic');
+  const hasNonIslamicHoliday = matchedEvents.some(
+    (e) => e.isPublicHoliday && e.category !== 'islamic'
+  );
 
   return {
     iso,
@@ -467,6 +592,8 @@ export function buildEnrichedDay(
     isWeekend: isWeekendDay(dayOfWeek, settings.weekendPreset),
     events: matchedEvents,
     hasPublicHoliday: matchedEvents.some((e) => e.isPublicHoliday),
+    hasIslamicHoliday,
+    hasNonIslamicHoliday,
   };
 }
 
@@ -708,8 +835,8 @@ export function getActiveMonthList(settings: CalendarSettings): {
   const lang = getEffectiveLang(settings);
   return GREGORIAN_MONTHS.map((m, idx) => ({
     month: idx + 1,
-    label: lang === 'bn' ? m.bn : lang === 'ar' ? m.ar : m.en,
-    shortLabel: lang === 'bn' ? m.bn : lang === 'ar' ? m.ar : m.shortEn,
+    label: lang === 'bn' ? m.bn : lang === 'ur' ? m.ur : lang === 'ar' ? m.ar : m.en,
+    shortLabel: lang === 'bn' ? m.bn : lang === 'ur' ? m.ur : lang === 'ar' ? m.ar : m.shortEn,
     sheetShort: m.shortEn,
   }));
 }
@@ -798,13 +925,19 @@ export function getActiveMonthHeader(
   const title =
     lang === 'bn'
       ? `${m.bn} ${toBengaliDigits(year)}`
-      : lang === 'ar'
-        ? `${m.ar} ${toArabicDigits(year)}`
-        : `${m.en} ${year}`;
+      : lang === 'ur'
+        ? `${m.ur} ${toArabicDigits(year)}`
+        : lang === 'ar'
+          ? `${m.ar} ${toArabicDigits(year)}`
+          : `${m.en} ${year}`;
   const subtitle =
     lang === 'bn'
       ? `${spans.bengaliSpanBn} · ${spans.hijriSpanBn} · ${spans.seasonsBn}`
-      : `${spans.bengaliSpanEn} · ${spans.hijriSpanEn} · ${spans.seasonsEn}`;
+      : lang === 'ur'
+        ? `${spans.bengaliSpanUr} · ${spans.hijriSpanUr} · ${spans.seasonsUr}`
+        : lang === 'ar'
+          ? `${spans.bengaliSpanAr} · ${spans.hijriSpanAr} · ${spans.seasonsAr}`
+          : `${spans.bengaliSpanEn} · ${spans.hijriSpanEn} · ${spans.seasonsEn}`;
 
   const janSpans = getMonthCalendarSpans(year, 1, settings);
   const decSpans = getMonthCalendarSpans(year, 12, settings);
@@ -813,16 +946,18 @@ export function getActiveMonthHeader(
 
   return {
     title,
-    monthOnly: lang === 'bn' ? m.bn : lang === 'ar' ? m.ar : m.en,
+    monthOnly: lang === 'bn' ? m.bn : lang === 'ur' ? m.ur : lang === 'ar' ? m.ar : m.en,
     subtitle,
     sheetName: `${m.shortEn} ${year}`,
     fileTag: `All-${year}-${String(month).padStart(2, '0')}`,
     annualTitle:
       lang === 'bn'
         ? `বার্ষিক ক্যালেন্ডার ${toBengaliDigits(year)}`
-        : lang === 'ar'
-          ? `التقويم السنوي ${toArabicDigits(year)}`
-          : `${year} Full 12-Month Calendar`,
+        : lang === 'ur'
+          ? `سالانہ کیلنڈر ${toArabicDigits(year)}`
+          : lang === 'ar'
+            ? `التقويم السنوي ${toArabicDigits(year)}`
+            : `${year} Full 12-Month Calendar`,
     annualSubtitle: `${bsRange} · ${hjRange}`,
   };
 }
@@ -837,19 +972,29 @@ export function getMonthCalendarSpans(
 ): {
   bengaliSpanEn: string;
   bengaliSpanBn: string;
+  bengaliSpanUr: string;
+  bengaliSpanAr: string;
   hijriSpanEn: string;
   hijriSpanBn: string;
+  hijriSpanUr: string;
+  hijriSpanAr: string;
   seasonsEn: string;
   seasonsBn: string;
+  seasonsUr: string;
+  seasonsAr: string;
 } {
   const startDate: SimpleDate = { year, month, day: 1 };
   const endDate: SimpleDate = { year, month, day: getDaysInGregorianMonth(year, month) };
 
   const bStart = gregorianToBengali(startDate, settings.bengaliSystem, settings.bengaliOffset);
   const bEnd = gregorianToBengali(endDate, settings.bengaliSystem, settings.bengaliOffset);
+  const bStartMeta = BENGALI_MONTHS[bStart.month - 1];
+  const bEndMeta = BENGALI_MONTHS[bEnd.month - 1];
 
   const hStart = gregorianToHijri(startDate, settings.hijriSystem, settings.hijriOffset);
   const hEnd = gregorianToHijri(endDate, settings.hijriSystem, settings.hijriOffset);
+  const hStartMeta = HIJRI_MONTHS[hStart.month - 1];
+  const hEndMeta = HIJRI_MONTHS[hEnd.month - 1];
 
   const bengaliSpanEn =
     bStart.year === bEnd.year
@@ -860,6 +1005,16 @@ export function getMonthCalendarSpans(
     bStart.year === bEnd.year
       ? `${bStart.monthNameBn} – ${bEnd.monthNameBn} ${toBengaliDigits(bStart.year)}`
       : `${bStart.monthNameBn} ${toBengaliDigits(bStart.year)} – ${bEnd.monthNameBn} ${toBengaliDigits(bEnd.year)}`;
+
+  const bengaliSpanUr =
+    bStart.year === bEnd.year
+      ? `${bStartMeta.ur} – ${bEndMeta.ur} ${toArabicDigits(bStart.year)}`
+      : `${bStartMeta.ur} ${toArabicDigits(bStart.year)} – ${bEndMeta.ur} ${toArabicDigits(bEnd.year)}`;
+
+  const bengaliSpanAr =
+    bStart.year === bEnd.year
+      ? `${bStartMeta.ar} – ${bEndMeta.ar} ${toArabicDigits(bStart.year)}`
+      : `${bStartMeta.ar} ${toArabicDigits(bStart.year)} – ${bEndMeta.ar} ${toArabicDigits(bEnd.year)}`;
 
   const hijriSpanEn =
     hStart.month === hEnd.month
@@ -875,18 +1030,42 @@ export function getMonthCalendarSpans(
         ? `${hStart.monthNameBn} – ${hEnd.monthNameBn} ${toBengaliDigits(hStart.year)} হিজরি`
         : `${hStart.monthNameBn} ${toBengaliDigits(hStart.year)} – ${hEnd.monthNameBn} ${toBengaliDigits(hEnd.year)} হিজরি`;
 
+  const hijriSpanUr =
+    hStart.month === hEnd.month
+      ? `${hStartMeta.ur} ${toArabicDigits(hStart.year)} ھ`
+      : hStart.year === hEnd.year
+        ? `${hStartMeta.ur} – ${hEndMeta.ur} ${toArabicDigits(hStart.year)} ھ`
+        : `${hStartMeta.ur} ${toArabicDigits(hStart.year)} – ${hEndMeta.ur} ${toArabicDigits(hEnd.year)} ھ`;
+
+  const hijriSpanAr =
+    hStart.month === hEnd.month
+      ? `${hStartMeta.ar} ${toArabicDigits(hStart.year)} هـ`
+      : hStart.year === hEnd.year
+        ? `${hStartMeta.ar} – ${hEndMeta.ar} ${toArabicDigits(hStart.year)} هـ`
+        : `${hStartMeta.ar} ${toArabicDigits(hStart.year)} – ${hEndMeta.ar} ${toArabicDigits(hEnd.year)} هـ`;
+
   const seasonsEn =
     bStart.seasonEn === bEnd.seasonEn ? bStart.seasonEn : `${bStart.seasonEn} / ${bEnd.seasonEn}`;
   const seasonsBn =
     bStart.seasonBn === bEnd.seasonBn ? bStart.seasonBn : `${bStart.seasonBn} / ${bEnd.seasonBn}`;
+  const seasonsUr =
+    bStartMeta.seasonUr === bEndMeta.seasonUr ? bStartMeta.seasonUr : `${bStartMeta.seasonUr} / ${bEndMeta.seasonUr}`;
+  const seasonsAr =
+    bStartMeta.seasonAr === bEndMeta.seasonAr ? bStartMeta.seasonAr : `${bStartMeta.seasonAr} / ${bEndMeta.seasonAr}`;
 
   return {
     bengaliSpanEn,
     bengaliSpanBn,
+    bengaliSpanUr,
+    bengaliSpanAr,
     hijriSpanEn,
     hijriSpanBn,
+    hijriSpanUr,
+    hijriSpanAr,
     seasonsEn,
     seasonsBn,
+    seasonsUr,
+    seasonsAr,
   };
 }
 

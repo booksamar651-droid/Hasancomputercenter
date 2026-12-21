@@ -30,6 +30,9 @@ export interface DesignItem {
   imageUrl: string;
   featured?: boolean;
   downloadUrl?: string;
+  downloadFileName?: string;
+  downloadFileData?: string;
+  downloadFileSize?: number;
 }
 
 export interface WebsiteCustomizationOption {
@@ -78,6 +81,7 @@ export interface CourseItem {
 
 export interface CenterProfile {
   centerName: string;
+  websiteTitle?: string;
   directorName: string;
   directorTitle: string;
   phone: string;
@@ -88,9 +92,27 @@ export interface CenterProfile {
   hours: string;
 }
 
+export interface CalendarLicenseKey {
+  id: string;
+  code: string; // e.g. HCC-2026-AB12
+  buyerName: string;
+  buyerPhone: string;
+  active: boolean;
+  createdAt: string;
+  note?: string;
+}
+
+export interface CalendarAccessConfig {
+  freeForEveryone: boolean;
+  demoModeEnabled: boolean;
+  masterOwnerCode: string;
+  licenseKeys: CalendarLicenseKey[];
+}
+
 export interface SiteData {
   profile: CenterProfile;
   designs: DesignItem[];
   websitePackage: WebsitePackageConfig;
   courses: CourseItem[];
+  calendarAccess: CalendarAccessConfig;
 }

@@ -19,11 +19,16 @@ import {
   toBengaliDigits,
   toIsoDate,
 } from '../utils/calendarEngine';
+import { useLanguage } from '../i18n/LanguageContext';
+import { DemoWatermark } from './DemoWatermark';
+import { getLocationPreset } from '../utils/calendarLocations';
 
 interface DateConverterProps {
   settings: CalendarSettings;
   events: CalendarEvent[];
   onViewInCalendar: (date: SimpleDate) => void;
+  isDemoMode?: boolean;
+  demoCenterName?: string;
 }
 
 type SourceCalendar = 'gregorian' | 'bengali' | 'hijri';
@@ -58,7 +63,11 @@ export const DateConverter: React.FC<DateConverterProps> = ({
   settings,
   events,
   onViewInCalendar,
+  isDemoMode = false,
+  demoCenterName = 'Hasan Computer Center',
 }) => {
+  const { t, lang } = useLanguage();
+  const locationPreset = getLocationPreset(settings.locationId);
   const today = useMemo(() => getTodaySimpleDate(settings.timeZone), [settings.timeZone]);
   const todayBn = useMemo(
     () => gregorianToBengali(today, settings.bengaliSystem, settings.bengaliOffset),
@@ -137,8 +146,11 @@ export const DateConverter: React.FC<DateConverterProps> = ({
 
   const weekday = WEEKDAYS[getDayOfWeek(resolvedGregorian)];
   const matchedEvents = useMemo(
-    () => events.filter((ev) => doesEventMatchDay(ev, resolvedGregorian, resolvedBengali, resolvedHijri)),
-    [events, resolvedGregorian, resolvedBengali, resolvedHijri]
+    () =>
+      events.filter((ev) =>
+        doesEventMatchDay(ev, resolvedGregorian, resolvedBengali, resolvedHijri, settings)
+      ),
+    [events, resolvedGregorian, resolvedBengali, resolvedHijri, settings]
   );
 
   const syncAllInputs = (g: SimpleDate) => {
@@ -177,16 +189,17 @@ export const DateConverter: React.FC<DateConverterProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6">
+      <div className="relative overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6">
+        {isDemoMode && <DemoWatermark centerName={demoCenterName} />}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              Triple-Calendar Date Converter
+              {t.calendar.converterTitle}
             </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 font-bengali">
-              Location:{' '}
+            <p className={`mt-1 text-sm text-slate-600 dark:text-slate-400 ${lang === 'bn' ? 'font-bengali' : ''}`}>
+              {t.calendar.locationLabel}{' '}
               <strong className="text-emerald-700 dark:text-emerald-400">
-                {settings.locationLabel}
+                {lang === 'bn' ? locationPreset.nameBn : locationPreset.nameEn}
               </strong>{' '}
               · Bengali (
               {settings.bengaliSystem === 'bangladesh-revised'
@@ -208,7 +221,7 @@ export const DateConverter: React.FC<DateConverterProps> = ({
             onClick={handleSetToday}
             className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap self-start sm:self-auto"
           >
-            Reset to Today
+            {t.calendar.converterReset}
           </button>
         </div>
 
@@ -217,9 +230,9 @@ export const DateConverter: React.FC<DateConverterProps> = ({
           <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
             {(
               [
-                { id: 'gregorian', label: 'From Gregorian' },
-                { id: 'bengali', label: 'From Bengali (বাংলা)' },
-                { id: 'hijri', label: 'From Hijri (العربية)' },
+                { id: 'gregorian', label: t.calendar.converterFromGreg },
+                { id: 'bengali', label: t.calendar.converterFromBn },
+                { id: 'hijri', label: t.calendar.converterFromHijri },
               ] as const
             ).map((tab) => (
               <button
@@ -272,7 +285,7 @@ export const DateConverter: React.FC<DateConverterProps> = ({
                 >
                   {GREGORIAN_MONTHS.map((m, idx) => (
                     <option key={m.en} value={idx + 1}>
-                      {m.en} ({m.bn})
+                      {lang === 'bn' ? `${m.en} (${m.bn})` : m.en}
                     </option>
                   ))}
                 </select>
@@ -327,39 +340,39 @@ export const DateConverter: React.FC<DateConverterProps> = ({
             <>
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                  Bengali Day (তারিখ)
+                  {t.uiExtra.bnDayLabel}
                 </label>
                 <select
                   value={Math.min(bDay, maxBnDay)}
                   onChange={(e) => setBDay(Number(e.target.value))}
-                  className="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-medium tabular-nums text-slate-900 dark:text-slate-100 font-bengali"
+                  className="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-medium tabular-nums text-slate-900 dark:text-slate-100"
                 >
                   {Array.from({ length: maxBnDay }, (_, i) => i + 1).map((d) => (
                     <option key={d} value={d}>
-                      {toBengaliDigits(d)} ({d})
+                      {lang === 'bn' ? `${toBengaliDigits(d)} (${d})` : d}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                  Bengali Month (মাস)
+                  {t.uiExtra.bnMonthLabel}
                 </label>
                 <select
                   value={bMonth}
                   onChange={(e) => setBMonth(Number(e.target.value))}
-                  className="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-medium text-slate-900 dark:text-slate-100 font-bengali"
+                  className="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-medium text-slate-900 dark:text-slate-100"
                 >
                   {BENGALI_MONTHS.map((m, idx) => (
                     <option key={m.en} value={idx + 1}>
-                      {m.bn} ({m.en})
+                      {lang === 'bn' ? `${m.bn} (${m.en})` : m.en}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                  Bengali Year (বঙ্গাব্দ)
+                  {t.uiExtra.bnYearLabel}
                 </label>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -489,49 +502,54 @@ export const DateConverter: React.FC<DateConverterProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Gregorian · {weekday.en}
+            {t.calendar.gregorian} · {lang === 'bn' ? weekday.bn : lang === 'ar' ? weekday.ar : weekday.en}
           </p>
           <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-50 tabular-nums">
             {resolvedGregorian.day} {GREGORIAN_MONTHS[resolvedGregorian.month - 1].en}{' '}
             {resolvedGregorian.year}
           </p>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 font-bengali">
-            {toBengaliDigits(resolvedGregorian.day)}{' '}
-            {GREGORIAN_MONTHS[resolvedGregorian.month - 1].bn}{' '}
-            {toBengaliDigits(resolvedGregorian.year)} · {weekday.bn}
-          </p>
-          <p className="mt-3 text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+          {lang === 'bn' && (
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 font-bengali">
+              {toBengaliDigits(resolvedGregorian.day)}{' '}
+              {GREGORIAN_MONTHS[resolvedGregorian.month - 1].bn}{' '}
+              {toBengaliDigits(resolvedGregorian.year)} · {weekday.bn}
+            </p>
+          )}
+          <p dir="ltr" className="mt-3 text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
             ISO {toIsoDate(resolvedGregorian)}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            Bengali (Bangabda) · {resolvedBengali.seasonEn}
+            {t.calendar.bengali} · {lang === 'bn' ? resolvedBengali.seasonBn : resolvedBengali.seasonEn}
           </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-50 tabular-nums font-bengali">
-            {toBengaliDigits(resolvedBengali.day)} {resolvedBengali.monthNameBn}{' '}
-            {toBengaliDigits(resolvedBengali.year)}
+          <p className={`mt-2 text-2xl font-bold text-slate-900 dark:text-slate-50 tabular-nums ${lang === 'bn' ? 'font-bengali' : ''}`}>
+            {lang === 'bn'
+              ? `${toBengaliDigits(resolvedBengali.day)} ${resolvedBengali.monthNameBn} ${toBengaliDigits(resolvedBengali.year)}`
+              : `${resolvedBengali.day} ${resolvedBengali.monthNameEn} ${resolvedBengali.year}`}
           </p>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 tabular-nums">
             {resolvedBengali.day} {resolvedBengali.monthNameEn} {resolvedBengali.year} BS
           </p>
-          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400 font-bengali">
-            ঋতু: {resolvedBengali.seasonBn}
+          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            {t.calendar.converterSeason}: {lang === 'bn' ? resolvedBengali.seasonBn : resolvedBengali.seasonEn}
           </p>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-            Hijri Islamic · {settings.hijriSystem === 'umalqura' ? 'Umm al-Qura' : 'Tabular'}
+            {t.calendar.hijri} · {settings.hijriSystem === 'umalqura' ? 'Umm al-Qura' : 'Tabular'}
           </p>
           <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-50 tabular-nums">
-            {resolvedHijri.day} {resolvedHijri.monthNameEn} {resolvedHijri.year} AH
+            {resolvedHijri.day} {resolvedHijri.monthNameEn} {resolvedHijri.year} {t.uiExtra.hijriEraSuffix}
           </p>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 font-bengali tabular-nums">
-            {toBengaliDigits(resolvedHijri.day)} {resolvedHijri.monthNameBn}{' '}
-            {toBengaliDigits(resolvedHijri.year)} হিজরি
-          </p>
+          {lang === 'bn' && (
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 font-bengali tabular-nums">
+              {toBengaliDigits(resolvedHijri.day)} {resolvedHijri.monthNameBn}{' '}
+              {toBengaliDigits(resolvedHijri.year)} {t.uiExtra.hijriEraSuffix}
+            </p>
+          )}
           <p className="mt-3 text-sm text-slate-500 dark:text-slate-400 font-arabic" dir="rtl">
             {toArabicDigits(resolvedHijri.day)} {resolvedHijri.monthNameAr}{' '}
             {toArabicDigits(resolvedHijri.year)} هـ
@@ -543,25 +561,31 @@ export const DateConverter: React.FC<DateConverterProps> = ({
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            Observances on this date
+            {t.calendar.converterObservances}
           </h2>
           {matchedEvents.length === 0 ? (
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              No holidays or scheduled events fall on {toIsoDate(resolvedGregorian)}.
+              {t.calendar.converterNoEvents}
             </p>
           ) : (
             <ul className="mt-1.5 space-y-1">
               {matchedEvents.map((ev) => (
                 <li
                   key={ev.id}
-                  className="text-sm text-slate-800 dark:text-slate-200 font-bengali"
+                  className={`text-sm text-slate-800 dark:text-slate-200 ${lang === 'bn' ? 'font-bengali' : ''}`}
                 >
-                  <span className="font-semibold">{ev.titleEn}</span>
-                  <span className="mx-1.5 text-slate-400">·</span>
-                  <span>{ev.titleBn}</span>
+                  <span className="font-semibold">
+                    {lang === 'bn' ? ev.titleBn : lang === 'ar' ? ev.titleAr || ev.titleEn : ev.titleEn}
+                  </span>
+                  {lang === 'bn' && ev.titleEn !== ev.titleBn && (
+                    <>
+                      <span className="mx-1.5 text-slate-400">·</span>
+                      <span>{ev.titleEn}</span>
+                    </>
+                  )}
                   {ev.isPublicHoliday && (
-                    <span className="ml-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
-                      (Public Holiday)
+                    <span className="ms-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      ({t.calendar.publicHoliday})
                     </span>
                   )}
                 </li>
@@ -573,11 +597,11 @@ export const DateConverter: React.FC<DateConverterProps> = ({
         <button
           type="button"
           onClick={() => onViewInCalendar(resolvedGregorian)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
         >
           <Calendar className="w-4 h-4" />
-          <span>Open in Monthly View</span>
-          <ArrowRight className="w-4 h-4" />
+          <span>{t.calendar.converterOpenMonthly}</span>
+          <ArrowRight className="w-4 h-4 rtl:rotate-180" />
         </button>
       </div>
     </div>

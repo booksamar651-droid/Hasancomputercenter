@@ -1,66 +1,106 @@
 import React, { useRef, useState } from 'react';
 import {
+  Check,
   Crown,
   Download,
-  Plus,
+  Globe,
+  Home,
+  Lock,
+  LogOut,
   RotateCcw,
   Trash2,
   Upload,
 } from 'lucide-react';
 import {
   CourseItem,
-  DesignCategory,
-  DesignItem,
   PricingMode,
   SiteData,
   WebsiteCustomizationOption,
 } from '../types/site';
 import {
   DEFAULT_SITE_DATA,
-  DESIGN_CATEGORY_META,
   STUDIO_IMAGES,
 } from '../data/defaultSiteData';
+import { OwnerCalendarAccessTab } from './OwnerCalendarAccessTab';
+import { OwnerDesignsTab } from './OwnerDesignsTab';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface OwnerPanelViewProps {
   siteData: SiteData;
   vipPassActive: boolean;
-  onUpdateSiteData: (next: SiteData) => void;
+  isOwner?: boolean;
+  isCalendarUnlockedOnDevice: boolean;
+  onUpdateSiteData: (next: SiteData) => boolean;
   onToggleVipPass: (active: boolean) => void;
+  onUnlockCalendarOnDevice: (code: string, siteDataOverride?: SiteData) => void;
+  onLockCalendarOnDevice: () => void;
+  onGoHome?: () => void;
+  onLogoutOwner?: () => void;
   onToast: (msg: string) => void;
 }
 
-type OwnerTab = 'designs' | 'website' | 'courses' | 'profile';
-
-const IMAGE_PRESETS = [
-  { label: 'Wall Calendar Pack', url: STUDIO_IMAGES.calendarPack },
-  { label: 'Islamic Poster / Card', url: STUDIO_IMAGES.islamicPoster },
-  { label: 'Business / Flex Pack', url: STUDIO_IMAGES.flexBanner },
-  { label: 'Madrasa / Book Pack', url: STUDIO_IMAGES.bookMadrasa },
-  { label: 'Studio Desk Hero', url: STUDIO_IMAGES.hero },
-  { label: 'Computer Lab', url: STUDIO_IMAGES.computerLab },
-];
+type OwnerTab = 'license' | 'designs' | 'website' | 'courses' | 'profile';
 
 export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
   siteData,
   vipPassActive,
+  isOwner = false,
+  isCalendarUnlockedOnDevice,
   onUpdateSiteData,
   onToggleVipPass,
+  onUnlockCalendarOnDevice,
+  onLockCalendarOnDevice,
+  onGoHome,
+  onLogoutOwner,
   onToast,
 }) => {
-  const [tab, setTab] = useState<OwnerTab>('designs');
+  const { lang, t } = useLanguage();
+  const ox = t.ownerExtra;
+  const [tab, setTab] = useState<OwnerTab>('license');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Add Design Form State
-  const [newDesTitleEn, setNewDesTitleEn] = useState('');
-  const [newDesTitleBn, setNewDesTitleBn] = useState('');
-  const [newDesCategory, setNewDesCategory] = useState<DesignCategory>('calendar');
-  const [newDesPrice, setNewDesPrice] = useState('199');
-  const [newDesPricingMode, setNewDesPricingMode] = useState<PricingMode>('paid');
-  const [newDesFormats, setNewDesFormats] = useState('CDR, PSD, PDF');
-  const [newDesDims, setNewDesDims] = useState('18 × 24 in · CMYK 300 DPI');
-  const [newDesDesc, setNewDesDesc] = useState('');
-  const [newDesImage, setNewDesImage] = useState<string>(STUDIO_IMAGES.calendarPack);
-  const [newDesUrl, setNewDesUrl] = useState('');
+  // Branding / Website Name draft state (synced whenever profile changes)
+  const [brandNameDraft, setBrandNameDraft] = useState(siteData.profile.centerName);
+  const [websiteTitleDraft, setWebsiteTitleDraft] = useState(
+    siteData.profile.websiteTitle || siteData.profile.centerName
+  );
+  React.useEffect(() => {
+    setBrandNameDraft(siteData.profile.centerName);
+    setWebsiteTitleDraft(siteData.profile.websiteTitle || siteData.profile.centerName);
+  }, [siteData.profile.centerName, siteData.profile.websiteTitle]);
+
+  const handleSaveBranding = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isOwner) {
+      onToast(ox.toastOwnerOnlyBlocked);
+      return;
+    }
+    const cleanName = brandNameDraft.trim();
+    const cleanTitle = websiteTitleDraft.trim();
+    if (!cleanName) {
+      onToast(ox.toastBrandEmpty);
+      return;
+    }
+    const ok = onUpdateSiteData({
+      ...siteData,
+      profile: {
+        ...siteData.profile,
+        centerName: cleanName,
+        websiteTitle: cleanTitle || cleanName,
+      },
+    });
+    if (ok) {
+      onToast(ox.toastBrandSaved);
+    }
+  };
+
+  const guardOwnerProfileChange = (next: SiteData) => {
+    if (!isOwner) {
+      onToast(ox.toastOwnerOnlyBlocked);
+      return;
+    }
+    onUpdateSiteData(next);
+  };
 
   // Add Customization Option State
   const [newOptTitleEn, setNewOptTitleEn] = useState('');
@@ -80,55 +120,6 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
   const [newCrsTopics, setNewCrsTopics] = useState(
     'Complete practical lab training, Project assignments, Print-ready portfolio'
   );
-
-  // --- Design Actions ---
-  const updateDesign = (id: string, patch: Partial<DesignItem>) => {
-    onUpdateSiteData({
-      ...siteData,
-      designs: siteData.designs.map((d) => (d.id === id ? { ...d, ...patch } : d)),
-    });
-  };
-
-  const deleteDesign = (id: string) => {
-    onUpdateSiteData({
-      ...siteData,
-      designs: siteData.designs.filter((d) => d.id !== id),
-    });
-    onToast('Design removed from store.');
-  };
-
-  const handleAddDesign = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newDesTitleEn.trim()) return;
-    const item: DesignItem = {
-      id: `des-${Date.now()}`,
-      titleEn: newDesTitleEn.trim(),
-      titleBn: newDesTitleBn.trim() || newDesTitleEn.trim(),
-      category: newDesCategory,
-      description:
-        newDesDesc.trim() ||
-        'Editable print-ready design template crafted by Hasan Computer Center.',
-      formats: newDesFormats
-        .split(',')
-        .map((s) => s.trim().toUpperCase())
-        .filter(Boolean),
-      dimensions: newDesDims.trim() || 'CMYK 300 DPI',
-      price: Math.max(0, Number(newDesPrice) || 0),
-      pricingMode: newDesPricingMode,
-      includedInWebsitePass: true,
-      imageUrl: newDesImage,
-      downloadUrl: newDesUrl.trim() || undefined,
-    };
-    onUpdateSiteData({
-      ...siteData,
-      designs: [item, ...siteData.designs],
-    });
-    setNewDesTitleEn('');
-    setNewDesTitleBn('');
-    setNewDesDesc('');
-    setNewDesUrl('');
-    onToast(`Added "${item.titleEn}" to Design Store.`);
-  };
 
   // --- Website Package Actions ---
   const updateCustomizationOption = (
@@ -262,7 +253,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
       try {
         const parsed = JSON.parse(String(reader.result)) as SiteData;
         if (parsed.profile && Array.isArray(parsed.designs)) {
-          onUpdateSiteData(parsed);
+          onUpdateSiteData({
+            ...parsed,
+            calendarAccess: parsed.calendarAccess ?? siteData.calendarAccess,
+          });
           onToast('Site settings & catalog restored from JSON.');
         }
       } catch {
@@ -279,17 +273,28 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
-            Owner Customization Studio
+            {t.ownerPanel.eyebrow}
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-50 font-bengali">
-            ডিজাইন, ওয়েবসাইট ও কোর্স কন্ট্রোল প্যানেল (Free / Paid)
+          <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-50">
+            {t.ownerPanel.title}
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-bengali">
-            এখান থেকে আপনি যেকোনো ডিজাইন, ওয়েবসাইট কাস্টমাইজেশন এবং কোর্সকে এক ক্লিকে <strong>Free</strong> অথবা <strong>Paid</strong> করতে পারবেন, নতুন ডিজাইন/কোর্স যোগ করতে পারবেন।
+          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            {t.ownerPanel.subtitle}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onGoHome && (
+            <button
+              type="button"
+              onClick={onGoHome}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer whitespace-nowrap"
+            >
+              <Home className="w-3.5 h-3.5" />
+              <span>{t.common.home}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -307,7 +312,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
             }`}
           >
             <Crown className="w-3.5 h-3.5 text-amber-500" />
-            <span>{vipPassActive ? 'VIP Buyer Mode: ON' : 'Preview VIP Buyer Mode'}</span>
+            <span>{vipPassActive ? t.ownerPanel.vipOn : t.ownerPanel.vipPreview}</span>
           </button>
 
           <button
@@ -316,7 +321,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Backup JSON</span>
+            <span>{t.ownerPanel.backupJson}</span>
           </button>
 
           <button
@@ -325,7 +330,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Restore</span>
+            <span>{t.ownerPanel.restore}</span>
           </button>
           <input
             ref={fileInputRef}
@@ -334,6 +339,17 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
             onChange={handleImportJson}
             className="hidden"
           />
+
+          {onLogoutOwner && (
+            <button
+              type="button"
+              onClick={onLogoutOwner}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-xs font-semibold text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 cursor-pointer whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{t.ownerPanel.logout}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -341,10 +357,14 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
       <div className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-3">
         {(
           [
-            { id: 'designs', label: `Designs (${siteData.designs.length})` },
-            { id: 'website', label: 'Website Package & VIP Rules' },
-            { id: 'courses', label: `Courses (${siteData.courses.length})` },
-            { id: 'profile', label: 'Center Name & Phone' },
+            {
+              id: 'license',
+              label: `${t.ownerPanel.tabLicense} (${siteData.calendarAccess.licenseKeys.filter((k) => k.active).length})`,
+            },
+            { id: 'designs', label: `${t.ownerPanel.tabDesigns} (${siteData.designs.length})` },
+            { id: 'website', label: t.ownerPanel.tabWebsite },
+            { id: 'courses', label: `${t.ownerPanel.tabCourses} (${siteData.courses.length})` },
+            { id: 'profile', label: t.ownerPanel.tabProfile },
           ] as const
         ).map((t) => (
           <button
@@ -362,229 +382,26 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
         ))}
       </div>
 
-      {/* TAB 1: DESIGNS FREE / PAID MANAGER */}
+      {/* TAB 0: CALENDAR ACCESS / LICENSE KEYS */}
+      {tab === 'license' && (
+        <OwnerCalendarAccessTab
+          siteData={siteData}
+          isCalendarUnlockedOnDevice={isCalendarUnlockedOnDevice}
+          onUpdateSiteData={onUpdateSiteData}
+          onUnlockOnThisDevice={onUnlockCalendarOnDevice}
+          onLockOnThisDevice={onLockCalendarOnDevice}
+          onToast={onToast}
+        />
+      )}
+
+      {/* TAB 1: DESIGNS FREE / PAID, IMAGE & CDR MANAGER */}
       {tab === 'designs' && (
-        <div className="space-y-6">
-          {/* Quick Add Design Form */}
-          <form
-            onSubmit={handleAddDesign}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
-          >
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Plus className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-              <span>Add New Design to Store</span>
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <input
-                type="text"
-                required
-                value={newDesTitleEn}
-                onChange={(e) => setNewDesTitleEn(e.target.value)}
-                placeholder="Design Title (English) *"
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm"
-              />
-              <input
-                type="text"
-                value={newDesTitleBn}
-                onChange={(e) => setNewDesTitleBn(e.target.value)}
-                placeholder="ডিজাইনের নাম (বাংলা)"
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm font-bengali"
-              />
-              <select
-                value={newDesCategory}
-                onChange={(e) => setNewDesCategory(e.target.value as DesignCategory)}
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm"
-              >
-                {(Object.keys(DESIGN_CATEGORY_META) as DesignCategory[]).map((cat) => (
-                  <option key={cat} value={cat}>
-                    {DESIGN_CATEGORY_META[cat].en}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={newDesImage}
-                onChange={(e) => setNewDesImage(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm"
-              >
-                {IMAGE_PRESETS.map((img) => (
-                  <option key={img.url} value={img.url}>
-                    Preview: {img.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden h-9">
-                <button
-                  type="button"
-                  onClick={() => setNewDesPricingMode('paid')}
-                  className={`flex-1 text-xs font-semibold cursor-pointer ${
-                    newDesPricingMode === 'paid'
-                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                      : 'bg-white dark:bg-slate-950 text-slate-600'
-                  }`}
-                >
-                  Paid
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNewDesPricingMode('free')}
-                  className={`flex-1 text-xs font-semibold cursor-pointer ${
-                    newDesPricingMode === 'free'
-                      ? 'bg-emerald-700 text-white'
-                      : 'bg-white dark:bg-slate-950 text-slate-600'
-                  }`}
-                >
-                  Free
-                </button>
-              </div>
-              <input
-                type="number"
-                min={0}
-                value={newDesPrice}
-                onChange={(e) => setNewDesPrice(e.target.value)}
-                placeholder="Price (₹)"
-                disabled={newDesPricingMode === 'free'}
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm tabular-nums disabled:opacity-50"
-              />
-              <input
-                type="text"
-                value={newDesFormats}
-                onChange={(e) => setNewDesFormats(e.target.value)}
-                placeholder="Formats (CDR, PSD, PDF)"
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm"
-              />
-              <input
-                type="text"
-                value={newDesDims}
-                onChange={(e) => setNewDesDims(e.target.value)}
-                placeholder="Size / Spec"
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm"
-              />
-              <input
-                type="url"
-                value={newDesUrl}
-                onChange={(e) => setNewDesUrl(e.target.value)}
-                placeholder="Google Drive / File Link (Optional)"
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm"
-              />
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <input
-                type="text"
-                value={newDesDesc}
-                onChange={(e) => setNewDesDesc(e.target.value)}
-                placeholder="Short description of this design pack..."
-                className="flex-1 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm"
-              />
-              <button
-                type="submit"
-                className="px-4 h-9 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer"
-              >
-                Add Design
-              </button>
-            </div>
-          </form>
-
-          {/* Existing Designs Table */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    <th className="py-3 px-4">Design</th>
-                    <th className="py-3 px-4">Free / Paid</th>
-                    <th className="py-3 px-4">Price (₹)</th>
-                    <th className="py-3 px-4">Free for Website Buyers?</th>
-                    <th className="py-3 px-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {siteData.designs.map((d) => (
-                    <tr key={d.id}>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">
-                          {d.titleEn}
-                        </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 font-bengali">
-                          {d.titleBn}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
-                          <button
-                            type="button"
-                            onClick={() => updateDesign(d.id, { pricingMode: 'free' })}
-                            className={`px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                              d.pricingMode === 'free'
-                                ? 'bg-emerald-700 text-white'
-                                : 'text-slate-600 dark:text-slate-400'
-                            }`}
-                          >
-                            Free
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateDesign(d.id, { pricingMode: 'paid' })}
-                            className={`px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                              d.pricingMode === 'paid'
-                                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                                : 'text-slate-600 dark:text-slate-400'
-                            }`}
-                          >
-                            Paid
-                          </button>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <input
-                          type="number"
-                          min={0}
-                          value={d.price}
-                          disabled={d.pricingMode === 'free'}
-                          onChange={(e) =>
-                            updateDesign(d.id, {
-                              price: Math.max(0, Number(e.target.value) || 0),
-                            })
-                          }
-                          className="w-24 h-8 px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs tabular-nums disabled:opacity-45"
-                        />
-                      </td>
-                      <td className="py-3 px-4">
-                        <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={d.includedInWebsitePass}
-                            onChange={(e) =>
-                              updateDesign(d.id, {
-                                includedInWebsitePass: e.target.checked,
-                              })
-                            }
-                            className="w-4 h-4 rounded border-slate-300 text-emerald-700"
-                          />
-                          <span>{d.includedInWebsitePass ? 'Free in VIP Pass' : 'Paid separately'}</span>
-                        </label>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => deleteDesign(d.id)}
-                          aria-label={`Delete ${d.titleEn}`}
-                          className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <OwnerDesignsTab
+          siteData={siteData}
+          isOwner={isOwner}
+          onUpdateSiteData={onUpdateSiteData}
+          onToast={onToast}
+        />
       )}
 
       {/* TAB 2: WEBSITE PACKAGE & FREE/PAID CUSTOMIZATION RULES */}
@@ -592,13 +409,13 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
         <div className="space-y-6">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Main Website Package Pricing &amp; VIP Rule
+              {t.ownerPanel.websitePkgTitle}
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Website Status
+                  {ox.websiteStatusLabel}
                 </label>
                 <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden h-9">
                   <button
@@ -644,7 +461,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Website Price (₹)
+                  {ox.websitePriceLabel}
                 </label>
                 <input
                   type="number"
@@ -665,7 +482,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  VIP Unlock Code for Website Buyers
+                  {ox.vipCodeLabel}
                 </label>
                 <input
                   type="text"
@@ -699,7 +516,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
                     }
                     className="w-4 h-4 rounded border-slate-300 text-emerald-700"
                   />
-                  <span>All Designs FREE for Website Buyers</span>
+                  <span>{ox.allDesignsFreeLabel}</span>
                 </label>
               </div>
             </div>
@@ -707,8 +524,8 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
 
           {/* Customization Options (Free vs Paid) */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 font-bengali">
-              Website Customization Add-ons (Free না Paid সেট করুন)
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              {t.ownerPanel.websiteAddonsTitle}
             </h2>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -719,11 +536,13 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
                 >
                   <div>
                     <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      {opt.titleEn}
+                      {lang === 'bn' ? opt.titleBn : opt.titleEn}
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 font-bengali">
-                      {opt.titleBn}
-                    </div>
+                    {lang === 'bn' && opt.titleEn !== opt.titleBn && (
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        {opt.titleEn}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -793,23 +612,23 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
                 required
                 value={newOptTitleEn}
                 onChange={(e) => setNewOptTitleEn(e.target.value)}
-                placeholder="New Customization (EN) *"
+                placeholder={ox.addonTitleEnPh}
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
               />
               <input
                 type="text"
                 value={newOptTitleBn}
                 onChange={(e) => setNewOptTitleBn(e.target.value)}
-                placeholder="বাংলা নাম"
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bengali"
+                placeholder={ox.addonTitleBnPh}
+                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
               />
               <select
                 value={newOptMode}
                 onChange={(e) => setNewOptMode(e.target.value as PricingMode)}
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
               >
-                <option value="free">Free</option>
-                <option value="paid">Paid</option>
+                <option value="free">{t.common.free}</option>
+                <option value="paid">{t.common.paid}</option>
               </select>
               <input
                 type="number"
@@ -817,14 +636,14 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
                 disabled={newOptMode === 'free'}
                 value={newOptPrice}
                 onChange={(e) => setNewOptPrice(e.target.value)}
-                placeholder="Price (₹)"
+                placeholder={ox.colPrice}
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs tabular-nums disabled:opacity-45"
               />
               <button
                 type="submit"
                 className="h-9 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
               >
-                Add Option
+                {ox.addOptionBtn}
               </button>
             </form>
           </div>
@@ -839,7 +658,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3"
           >
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Add New Computer Course
+              {t.ownerPanel.addNewCourse}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <input
@@ -847,21 +666,21 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
                 required
                 value={newCrsTitleEn}
                 onChange={(e) => setNewCrsTitleEn(e.target.value)}
-                placeholder="Course Name (EN) *"
+                placeholder={ox.courseTitleEnPh}
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
               />
               <input
                 type="text"
                 value={newCrsTitleBn}
                 onChange={(e) => setNewCrsTitleBn(e.target.value)}
-                placeholder="কোর্সের নাম (বাংলা)"
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bengali"
+                placeholder={ox.courseTitleBnPh}
+                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
               />
               <input
                 type="text"
                 value={newCrsDuration}
                 onChange={(e) => setNewCrsDuration(e.target.value)}
-                placeholder="Duration (e.g. 6 Months)"
+                placeholder={ox.courseDurationPh}
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
               />
               <div className="flex gap-2">
@@ -870,8 +689,8 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
                   onChange={(e) => setNewCrsMode(e.target.value as PricingMode)}
                   className="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
                 >
-                  <option value="paid">Paid</option>
-                  <option value="free">Free</option>
+                  <option value="paid">{t.common.paid}</option>
+                  <option value="free">{t.common.free}</option>
                 </select>
                 <input
                   type="number"
@@ -879,7 +698,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
                   disabled={newCrsMode === 'free'}
                   value={newCrsFee}
                   onChange={(e) => setNewCrsFee(e.target.value)}
-                  placeholder="Fee (₹)"
+                  placeholder={ox.colPrice}
                   className="flex-1 h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs tabular-nums disabled:opacity-45"
                 />
               </div>
@@ -889,21 +708,21 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
                 type="text"
                 value={newCrsTools}
                 onChange={(e) => setNewCrsTools(e.target.value)}
-                placeholder="Software tools (comma separated)"
+                placeholder={ox.courseToolsPh}
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
               />
               <input
                 type="text"
                 value={newCrsTopics}
                 onChange={(e) => setNewCrsTopics(e.target.value)}
-                placeholder="Topics taught (comma separated)"
+                placeholder={ox.courseTopicsPh}
                 className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
               />
               <button
                 type="submit"
                 className="h-9 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
               >
-                Add Course
+                {ox.addCourseBtn}
               </button>
             </div>
           </form>
@@ -916,10 +735,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
               >
                 <div>
                   <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    {c.titleEn}
+                    {lang === 'bn' ? c.titleBn : c.titleEn}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-bengali">
-                    {c.titleBn} · {c.duration}
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {c.duration}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -978,110 +797,213 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
         </div>
       )}
 
-      {/* TAB 4: CENTER PROFILE & RESET */}
+      {/* TAB 4: CENTER PROFILE, WEBSITE NAME & RESET */}
       {tab === 'profile' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Center / Website Name
-              </label>
-              <input
-                type="text"
-                value={siteData.profile.centerName}
-                onChange={(e) =>
-                  onUpdateSiteData({
-                    ...siteData,
-                    profile: { ...siteData.profile, centerName: e.target.value },
-                  })
-                }
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-              />
+        <div className="space-y-5">
+          {/* Website Name / Browser Title Card */}
+          <form
+            onSubmit={handleSaveBranding}
+            className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/60 rounded-xl p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
+                    {ox.brandingCardTitle}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                    {ox.brandingCardDesc}
+                  </p>
+                </div>
+              </div>
+              {!isOwner && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-semibold">
+                  <Lock className="w-3 h-3" />
+                  <span>Owner Only</span>
+                </span>
+              )}
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Director / Owner Name
-              </label>
-              <input
-                type="text"
-                value={siteData.profile.directorName}
-                onChange={(e) =>
-                  onUpdateSiteData({
-                    ...siteData,
-                    profile: { ...siteData.profile, directorName: e.target.value },
-                  })
-                }
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Director Subtitle
-              </label>
-              <input
-                type="text"
-                value={siteData.profile.directorTitle}
-                onChange={(e) =>
-                  onUpdateSiteData({
-                    ...siteData,
-                    profile: { ...siteData.profile, directorTitle: e.target.value },
-                  })
-                }
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Mobile &amp; WhatsApp Number
-              </label>
-              <input
-                type="tel"
-                value={siteData.profile.phone}
-                onChange={(e) =>
-                  onUpdateSiteData({
-                    ...siteData,
-                    profile: {
-                      ...siteData.profile,
-                      phone: e.target.value.replace(/\D/g, ''),
-                    },
-                  })
-                }
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono-tabular"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Center Tagline (বাংলা)
-              </label>
-              <input
-                type="text"
-                value={siteData.profile.taglineBn}
-                onChange={(e) =>
-                  onUpdateSiteData({
-                    ...siteData,
-                    profile: { ...siteData.profile, taglineBn: e.target.value },
-                  })
-                }
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-bengali"
-              />
-            </div>
-          </div>
 
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              All changes save automatically in your browser.
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                onUpdateSiteData(DEFAULT_SITE_DATA);
-                onToast('Reset website data back to defaults.');
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset to Default Catalog</span>
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {ox.websiteNameLabel}
+                </label>
+                <input
+                  type="text"
+                  value={brandNameDraft}
+                  disabled={!isOwner}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const prevTrimmed = brandNameDraft.trim();
+                    setBrandNameDraft(val);
+                    if (!websiteTitleDraft.trim() || websiteTitleDraft.trim() === prevTrimmed) {
+                      setWebsiteTitleDraft(val);
+                    }
+                  }}
+                  placeholder={t.ownerPanel.centerNameLabel}
+                  className="w-full h-10 px-3 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {ox.websiteTitleLabel}
+                </label>
+                <input
+                  type="text"
+                  value={websiteTitleDraft}
+                  disabled={!isOwner}
+                  onChange={(e) => setWebsiteTitleDraft(e.target.value)}
+                  placeholder={brandNameDraft || t.ownerPanel.centerNameLabel}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isOwner ? ox.websiteTitleHint : ox.brandingOwnerOnlyNote}
+              </p>
+              <button
+                type="submit"
+                disabled={!isOwner}
+                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Check className="w-4 h-4" />
+                <span>{ox.saveBrandBtn}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Existing Center Profile Fields */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  {t.ownerPanel.centerNameLabel}
+                </label>
+                <input
+                  type="text"
+                  value={siteData.profile.centerName}
+                  disabled={!isOwner}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    const wasSynced =
+                      !siteData.profile.websiteTitle ||
+                      siteData.profile.websiteTitle === siteData.profile.centerName;
+                    guardOwnerProfileChange({
+                      ...siteData,
+                      profile: {
+                        ...siteData.profile,
+                        centerName: nextName,
+                        ...(wasSynced ? { websiteTitle: nextName } : {}),
+                      },
+                    });
+                  }}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  {t.ownerPanel.directorNameLabel}
+                </label>
+                <input
+                  type="text"
+                  value={siteData.profile.directorName}
+                  disabled={!isOwner}
+                  onChange={(e) =>
+                    guardOwnerProfileChange({
+                      ...siteData,
+                      profile: { ...siteData.profile, directorName: e.target.value },
+                    })
+                  }
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  {ox.directorSubtitleLabel}
+                </label>
+                <input
+                  type="text"
+                  value={siteData.profile.directorTitle}
+                  disabled={!isOwner}
+                  onChange={(e) =>
+                    guardOwnerProfileChange({
+                      ...siteData,
+                      profile: { ...siteData.profile, directorTitle: e.target.value },
+                    })
+                  }
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  {ox.mobileWhatsAppLabel}
+                </label>
+                <input
+                  type="tel"
+                  dir="ltr"
+                  value={siteData.profile.phone}
+                  disabled={!isOwner}
+                  onChange={(e) =>
+                    guardOwnerProfileChange({
+                      ...siteData,
+                      profile: {
+                        ...siteData.profile,
+                        phone: e.target.value.replace(/\D/g, ''),
+                      },
+                    })
+                  }
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono-tabular disabled:opacity-60"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  {ox.centerTaglineLabel}
+                </label>
+                <input
+                  type="text"
+                  disabled={!isOwner}
+                  value={lang === 'bn' ? siteData.profile.taglineBn : siteData.profile.taglineEn}
+                  onChange={(e) =>
+                    guardOwnerProfileChange({
+                      ...siteData,
+                      profile:
+                        lang === 'bn'
+                          ? { ...siteData.profile, taglineBn: e.target.value }
+                          : { ...siteData.profile, taglineEn: e.target.value },
+                    })
+                  }
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {ox.autoSaveNote}
+              </span>
+              <button
+                type="button"
+                disabled={!isOwner}
+                onClick={() => {
+                  if (!isOwner) {
+                    onToast(ox.toastOwnerOnlyBlocked);
+                    return;
+                  }
+                  onUpdateSiteData(DEFAULT_SITE_DATA);
+                  onToast(ox.toastResetCatalog);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-50 text-xs font-semibold cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{ox.resetCatalogBtn}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

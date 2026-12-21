@@ -12,6 +12,7 @@ import {
   getTodaySimpleDate,
   toIsoDate,
 } from '../utils/calendarEngine';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface EventFormModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { t, lang } = useLanguage();
   const [titleEn, setTitleEn] = useState('');
   const [titleBn, setTitleBn] = useState('');
   const [titleAr, setTitleAr] = useState('');
@@ -97,6 +99,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       month: recurrence !== 'fixed-gregorian' ? month : undefined,
       day: recurrence !== 'fixed-gregorian' ? day : undefined,
       isPublicHoliday,
+      specialRule: initialEvent?.specialRule,
       description: description.trim() || undefined,
       isSystemDefault: initialEvent?.isSystemDefault ?? false,
       updatedAt: new Date().toISOString(),
@@ -108,10 +111,19 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
   const monthOptions =
     recurrence === 'annual-bengali'
-      ? BENGALI_MONTHS.map((m, idx) => ({ value: idx + 1, label: `${m.en} (${m.bn})` }))
+      ? BENGALI_MONTHS.map((m, idx) => ({
+          value: idx + 1,
+          label: lang === 'bn' ? `${m.bn} (${m.en})` : m.en,
+        }))
       : recurrence === 'annual-hijri'
-        ? HIJRI_MONTHS.map((m, idx) => ({ value: idx + 1, label: `${m.en} (${m.bn})` }))
-        : GREGORIAN_MONTHS.map((m, idx) => ({ value: idx + 1, label: `${m.en} (${m.bn})` }));
+        ? HIJRI_MONTHS.map((m, idx) => ({
+            value: idx + 1,
+            label: lang === 'bn' ? `${m.bn} (${m.en})` : lang === 'ar' ? `${m.ar} (${m.en})` : m.en,
+          }))
+        : GREGORIAN_MONTHS.map((m, idx) => ({
+            value: idx + 1,
+            label: lang === 'bn' ? `${m.bn} (${m.en})` : m.en,
+          }));
 
   const maxDayForRecurrence = recurrence === 'annual-hijri' ? 30 : 31;
 
@@ -162,15 +174,15 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Title (বাংলা)
+                {t.uiExtra.titleSecondaryLabel}
               </label>
               <input
                 type="text"
                 maxLength={120}
                 value={titleBn}
                 onChange={(e) => setTitleBn(e.target.value)}
-                placeholder="যেমন: ইফতার মাহফিল"
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 font-bengali focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                placeholder={t.uiExtra.titleSecondaryPh}
+                className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
@@ -297,7 +309,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               className="w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
             />
             <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
-              Mark as Public Holiday (highlights date in crimson across views &amp; exports)
+              {t.uiExtra.publicHolidayToggleDesc}
             </span>
           </label>
 

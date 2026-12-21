@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   Crown,
   KeyRound,
@@ -9,10 +10,13 @@ import {
 } from 'lucide-react';
 import { SiteData, SiteSection } from '../types/site';
 import { buildWhatsAppUrl } from '../utils/siteStorage';
+import { useLanguage } from '../i18n/LanguageContext';
+import { interpolate } from '../i18n/translations';
 
 interface WebsitePackageViewProps {
   siteData: SiteData;
   vipPassActive: boolean;
+  isOwner?: boolean;
   onToggleVipPass: (active: boolean) => void;
   onNavigate: (section: SiteSection) => void;
   onToast: (msg: string) => void;
@@ -21,10 +25,12 @@ interface WebsitePackageViewProps {
 export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
   siteData,
   vipPassActive,
+  isOwner = false,
   onToggleVipPass,
   onNavigate,
   onToast,
 }) => {
+  const { t, lang } = useLanguage();
   const { profile, websitePackage, designs } = siteData;
 
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>(() =>
@@ -138,17 +144,28 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <div className="flex items-center">
+        <button
+          type="button"
+          onClick={() => onNavigate('home')}
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+          <span>{t.common.backToHome}</span>
+        </button>
+      </div>
+
       {/* Top Hero Card */}
       <section className="rounded-2xl bg-emerald-950 text-emerald-50 border border-emerald-900 p-6 sm:p-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-7 space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-amber-300">
               <Crown className="w-4 h-4" />
-              <span>Website Package + VIP Design Access</span>
+              <span>{t.store.websitePkgHeroEyebrow}</span>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white font-bengali">
-              {websitePackage.titleBn}
+            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
+              {lang === 'bn' ? websitePackage.titleBn : websitePackage.titleEn}
             </h1>
             <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed">
               {websitePackage.tagline}
@@ -169,10 +186,10 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
             <div className="rounded-xl bg-white/10 border border-emerald-800 p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                  Website Price
+                  {t.store.websitePriceLabel}
                 </span>
-                <span className="text-xs text-emerald-200 font-bengali">
-                  {freeDesignCount}টি ডিজাইন ফ্রি আনলক
+                <span className="text-xs text-emerald-200">
+                  {interpolate(t.uiExtra.websiteFreeDesignsUnlocked, { count: freeDesignCount })}
                 </span>
               </div>
               <div className="flex items-baseline gap-3">
@@ -185,10 +202,10 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-emerald-100/80 font-bengali">
+              <p className="text-xs text-emerald-100/80">
                 {websitePackage.allDesignsFreeForBuyers
-                  ? 'এই ওয়েবসাইট কিনলে স্টোরের সব ডিজাইন সম্পূর্ণ ফ্রি পাবেন এবং নিজের মতো Free বা Paid কাস্টমাইজ করতে পারবেন।'
-                  : 'নির্বাচিত ডিজাইন প্যাকগুলো ফ্রি পাবেন এবং ওনার প্যানেল থেকে সব ডিজাইন Free বা Paid কাস্টমাইজ করা যাবে।'}
+                  ? t.uiExtra.websiteAllDesignsNote
+                  : t.uiExtra.websiteSelectedDesignsNote}
               </p>
             </div>
 
@@ -197,7 +214,7 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-bold">
                   <KeyRound className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                  <span>Website Buyer VIP Pass</span>
+                  <span>{t.store.websiteVipTitle}</span>
                 </div>
                 {vipPassActive && (
                   <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
@@ -208,8 +225,8 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
 
               {vipPassActive ? (
                 <div className="space-y-3">
-                  <p className="text-xs text-slate-600 dark:text-slate-400 font-bengali">
-                    আপনার Website Buyer VIP Pass চালু আছে। এখন Design Store-এ গিয়ে সব অন্তর্ভুক্ত ডিজাইন ফ্রি ডাউনলোড করুন।
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    {t.uiExtra.websiteVipActiveDesc}
                   </p>
                   <div className="flex items-center gap-2">
                     <button
@@ -233,9 +250,9 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
                 </div>
               ) : (
                 <form onSubmit={handleActivateVip} className="space-y-2.5">
-                  <p className="text-xs text-slate-600 dark:text-slate-400 font-bengali">
-                    ওয়েবসাইট ক্রেতা হলে VIP কোড দিয়ে সব ডিজাইন ফ্রি আনলক করুন (ডেমো কোড:{' '}
-                    <strong className="font-mono-tabular text-emerald-700 dark:text-emerald-400">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    {t.uiExtra.websiteVipPromptPrefix} ({t.uiExtra.websiteDemoCodeLabel}{' '}
+                    <strong className="font-mono-tabular text-emerald-700 dark:text-emerald-400" dir="ltr">
                       {websitePackage.vipAccessCode}
                     </strong>
                     )
@@ -255,7 +272,7 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
                       type="submit"
                       className="px-3.5 h-9 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
                     >
-                      Unlock
+                      {t.common.unlock}
                     </button>
                   </div>
                 </form>
@@ -270,21 +287,23 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
         <section className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 font-bengali">
-                কাস্টমাইজেশন অপশন (Free ও Paid সেটআপ)
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                {t.store.websiteCustomizeTitle}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Select what you want customized. Owner can change any option between Free &amp; Paid in Owner Panel.
+                Select what you want customized for your website setup.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('owner')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline shrink-0 cursor-pointer"
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>Edit Free/Paid</span>
-            </button>
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => onNavigate('owner')}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline shrink-0 cursor-pointer"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>Edit Free/Paid</span>
+              </button>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -311,9 +330,11 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
                       <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         {opt.titleEn}
                       </div>
-                      <div className="text-xs text-emerald-700 dark:text-emerald-400 font-bengali">
-                        {opt.titleBn}
-                      </div>
+                      {lang === 'bn' && (
+                        <div className="text-xs text-emerald-700 dark:text-emerald-400 font-bengali">
+                          {opt.titleBn}
+                        </div>
+                      )}
                       <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                         {opt.description}
                       </p>
@@ -342,8 +363,8 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
             <ShieldCheck className="w-4 h-4" />
             <span>Direct WhatsApp Setup Order</span>
           </div>
-          <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100 font-bengali">
-            আপনার নামে ওয়েবসাইট অর্ডার করুন
+          <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">
+            {t.store.websiteOrderTitle}
           </h2>
 
           <form onSubmit={handleOrderWebsite} className="mt-4 space-y-3.5">
@@ -355,7 +376,7 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Your Name *
+                {t.store.yourName}
               </label>
               <input
                 type="text"
@@ -369,7 +390,7 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Your Center / Press / Shop Name
+                {t.store.yourCenter}
               </label>
               <input
                 type="text"
@@ -382,10 +403,11 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Mobile / WhatsApp Number *
+                {t.store.mobileWhatsApp}
               </label>
               <input
                 type="tel"
+                dir="ltr"
                 required
                 value={buyerPhone}
                 onChange={(e) => setBuyerPhone(e.target.value)}
@@ -396,7 +418,7 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Custom Requirements (Optional)
+                {t.store.customNotes}
               </label>
               <textarea
                 rows={2}
@@ -409,21 +431,21 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
 
             <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-sm">
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                <span>Website Base</span>
+                <span>{t.store.websiteBase}</span>
                 <span className="tabular-nums font-medium">
-                  {basePrice === 0 ? 'FREE' : `₹${basePrice}`}
+                  {basePrice === 0 ? t.common.free : `₹${basePrice}`}
                 </span>
               </div>
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                <span>Selected Customizations ({selectedAddOns.length})</span>
+                <span>{t.store.selectedCustomizations} ({selectedAddOns.length})</span>
                 <span className="tabular-nums font-medium">
-                  {addOnTotal === 0 ? 'FREE' : `+₹${addOnTotal}`}
+                  {addOnTotal === 0 ? t.common.free : `+₹${addOnTotal}`}
                 </span>
               </div>
               <div className="flex justify-between text-base font-bold text-slate-900 dark:text-slate-100 pt-1.5 border-t border-slate-100 dark:border-slate-800">
-                <span>Total Estimate</span>
+                <span>{t.store.totalEstimate}</span>
                 <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
-                  {grandTotal === 0 ? 'FREE' : `₹${grandTotal}`}
+                  {grandTotal === 0 ? t.common.free : `₹${grandTotal}`}
                 </span>
               </div>
             </div>
@@ -433,7 +455,7 @@ export const WebsitePackageView: React.FC<WebsitePackageViewProps> = ({
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>Order Website on WhatsApp ({profile.phone})</span>
+              <span>{interpolate(t.store.websiteOrderBtn, { phone: profile.phone })}</span>
             </button>
           </form>
         </section>

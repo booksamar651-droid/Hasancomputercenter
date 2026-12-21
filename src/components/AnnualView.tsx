@@ -14,6 +14,8 @@ import {
   getWeekdayLabel,
 } from '../utils/calendarEngine';
 import { MonthCopyBar } from './MonthCopyBar';
+import { DemoWatermark } from './DemoWatermark';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface AnnualViewProps {
   year: number;
@@ -21,6 +23,9 @@ interface AnnualViewProps {
   events: CalendarEvent[];
   onChangeYear: (year: number) => void;
   onJumpToMonth: (year: number, month: number, gregorianDate?: SimpleDate) => void;
+  isDemoMode?: boolean;
+  demoCenterName?: string;
+  onDemoBlocked?: (actionLabel: string) => void;
 }
 
 export const AnnualView: React.FC<AnnualViewProps> = ({
@@ -29,11 +34,15 @@ export const AnnualView: React.FC<AnnualViewProps> = ({
   events,
   onChangeYear,
   onJumpToMonth,
+  isDemoMode = false,
+  demoCenterName = 'Hasan Computer Center',
+  onDemoBlocked,
 }) => {
+  const { t } = useLanguage();
   const lang = getEffectiveLang(settings);
   const isAll = settings.calendarMode === 'all';
-  const isArabic = settings.calendarMode === 'arabic';
-  const scriptFontClass = isArabic ? 'font-arabic' : 'font-bengali';
+  const scriptFontClass =
+    lang === 'ur' ? 'font-urdu' : lang === 'ar' ? 'font-arabic' : 'font-bengali';
 
   const [categoryFilter, setCategoryFilter] = useState<'all' | EventCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -111,6 +120,12 @@ export const AnnualView: React.FC<AnnualViewProps> = ({
             <span>{topHeader.annualSubtitle}</span>
             <span className="mx-2 text-slate-300 dark:text-slate-700">·</span>
             <span>{annualEvents.length} observances</span>
+            {demoCenterName && (
+              <>
+                <span className="mx-2 text-slate-300 dark:text-slate-700">·</span>
+                <strong className="font-semibold text-slate-700 dark:text-slate-200">{demoCenterName}</strong>
+              </>
+            )}
           </p>
         </div>
 
@@ -151,8 +166,9 @@ export const AnnualView: React.FC<AnnualViewProps> = ({
         {monthsData.map(({ month, header, grid }) => (
           <article
             key={month}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col"
+            className="relative overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col"
           >
+            {isDemoMode && <DemoWatermark centerName={demoCenterName} compact />}
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="min-w-0">
                 <h2 className={`text-base font-bold text-slate-900 dark:text-slate-100 ${scriptFontClass}`}>
@@ -167,7 +183,7 @@ export const AnnualView: React.FC<AnnualViewProps> = ({
                 onClick={() => onJumpToMonth(year, month)}
                 className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
               >
-                <span>Open</span>
+                <span>{t.common.open}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -251,7 +267,12 @@ export const AnnualView: React.FC<AnnualViewProps> = ({
             </div>
 
             {/* Copy Month Dates Bar */}
-            <MonthCopyBar grid={grid} settings={settings} compact />
+            <MonthCopyBar
+              grid={grid}
+              settings={settings}
+              compact
+              onDemoBlocked={isDemoMode ? onDemoBlocked : undefined}
+            />
           </article>
         ))}
       </div>
@@ -261,38 +282,46 @@ export const AnnualView: React.FC<AnnualViewProps> = ({
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
             <h2 className={`text-base font-bold text-slate-900 dark:text-slate-100 ${scriptFontClass}`}>
-              {formatNum(year, lang)} Observances &amp; Holidays Index
+              {formatNum(year, lang)} {t.calendar.observancesIndex}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Showing {filteredAnnualEvents.length} of {annualEvents.length} scheduled dates
+              {formatNum(filteredAnnualEvents.length, lang)} / {formatNum(annualEvents.length, lang)}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search holidays..."
-                className="h-9 pl-9 pr-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                placeholder={t.calendar.searchHolidays}
+                className="h-9 ps-9 pe-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
 
             <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
-              {(['all', 'islamic', 'bengali', 'national', 'personal'] as const).map((cat) => (
+              {(
+                [
+                  { id: 'all', label: t.calendar.catAll },
+                  { id: 'islamic', label: t.calendar.catIslamic },
+                  { id: 'bengali', label: t.calendar.catBengali },
+                  { id: 'national', label: t.calendar.catNational },
+                  { id: 'personal', label: t.calendar.catPersonal },
+                ] as const
+              ).map((cat) => (
                 <button
-                  key={cat}
+                  key={cat.id}
                   type="button"
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md capitalize transition-colors whitespace-nowrap shrink-0 ${
-                    categoryFilter === cat
+                  onClick={() => setCategoryFilter(cat.id)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    categoryFilter === cat.id
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
-                  {cat}
+                  {cat.label}
                 </button>
               ))}
             </div>
@@ -300,20 +329,20 @@ export const AnnualView: React.FC<AnnualViewProps> = ({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+          <table className="w-full text-start border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                <th className="py-3 px-4">Calendar Date</th>
-                <th className="py-3 px-4">ISO Date</th>
-                <th className="py-3 px-4">Event / Observance</th>
-                <th className="py-3 px-4">Type</th>
+                <th className="py-3 px-4">{t.calendar.colCalendarDate}</th>
+                <th className="py-3 px-4">{t.calendar.colIsoDate}</th>
+                <th className="py-3 px-4">{t.calendar.colEvent}</th>
+                <th className="py-3 px-4">{t.calendar.colType}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredAnnualEvents.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="py-8 text-center text-slate-500 dark:text-slate-400">
-                    No matching observances found.
+                    {t.calendar.noMatchingObservances}
                   </td>
                 </tr>
               ) : (
@@ -340,7 +369,7 @@ export const AnnualView: React.FC<AnnualViewProps> = ({
                         <>
                           <span className="mx-1.5 text-slate-300 dark:text-slate-700">·</span>
                           <span className="font-semibold text-rose-600 dark:text-rose-400">
-                            Public Holiday
+                            {t.calendar.publicHoliday}
                           </span>
                         </>
                       )}

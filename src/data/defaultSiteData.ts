@@ -383,4 +383,11 @@ export const DEFAULT_SITE_DATA: SiteData = {
       imageUrl: STUDIO_IMAGES.calendarPack,
     },
   ],
+
+  calendarAccess: {
+    freeForEveryone: false,
+    demoModeEnabled: true,
+    masterOwnerCode: 'HCC-OWNER-9153',
+    licenseKeys: [],
+  },
 };

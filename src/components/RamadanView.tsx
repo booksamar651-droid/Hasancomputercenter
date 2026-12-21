@@ -35,6 +35,9 @@ import {
   getRamadanSeasonOptions,
 } from '../utils/ramadanEngine';
 import { detectLocationFromCoordinates } from '../utils/calendarLocations';
+import { DemoWatermark } from './DemoWatermark';
+import { useLanguage } from '../i18n/LanguageContext';
+import { interpolate } from '../i18n/translations';
 
 interface RamadanViewProps {
   settings: CalendarSettings;
@@ -43,6 +46,8 @@ interface RamadanViewProps {
   phone: string;
   onUpdateHijriOffset: (offset: number) => void;
   onToast: (msg: string) => void;
+  isDemoMode?: boolean;
+  onDemoBlocked?: (actionLabel: string) => void;
 }
 
 const QUICK_YEARS = [2026, 2027, 2028, 2029, 2030];
@@ -241,7 +246,10 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
   phone,
   onUpdateHijriOffset,
   onToast,
+  isDemoMode = false,
+  onDemoBlocked,
 }) => {
+  const { t, lang: appLang } = useLanguage();
   const defaultCity = useMemo(
     () => getDefaultCityForLocation(settings.locationId),
     [settings.locationId]
@@ -261,9 +269,15 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
   const [sehriBuffer, setSehriBuffer] = useState<number>(defaultCity.defaultSehriBuffer);
   const [iftarBuffer, setIftarBuffer] = useState<number>(defaultCity.defaultIftarBuffer);
   const [showAdjustPanel, setShowAdjustPanel] = useState(false);
-  const [tableLang, setTableLang] = useState<'bn' | 'en' | 'ar'>('bn');
+  const [tableLang, setTableLang] = useState<'bn' | 'en' | 'ar'>(
+    appLang === 'bn' ? 'bn' : appLang === 'ar' ? 'ar' : 'en'
+  );
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setTableLang(appLang === 'bn' ? 'bn' : appLang === 'ar' ? 'ar' : 'en');
+  }, [appLang]);
 
   // Sync default city when user changes global location in Calendar toolbar
   useEffect(() => {
@@ -360,7 +374,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
           lat,
           lon,
           labelBn: `আপনার GPS লোকেশন (${coordStr})`,
-          labelEn: `My GPS Location (${coordStr})`,
+          labelEn: interpolate(t.uiExtra.ramadanGpsLabel, { coords: coordStr }),
           timeZone: tz,
         });
         setCalcMethod(
@@ -372,7 +386,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                 ? 'mwl'
                 : 'karachi'
         );
-        onToast(`GPS লোকেশন অনুযায়ী সাহরি ও ইফতারের সময় আপডেট হয়েছে (${coordStr})।`);
+        onToast(interpolate(t.uiExtra.ramadanToastGps, { coords: coordStr }));
       },
       () => {
         setDetectingGps(false);
@@ -383,6 +397,10 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
   };
 
   const handleCopy = async (script: RamadanCopyScript, subsetRows?: RamadanDayRow[], keyOverride?: string) => {
+    if (isDemoMode && onDemoBlocked) {
+      onDemoBlocked('Copy Date');
+      return;
+    }
     if (!activeSeason) return;
     const text = buildRamadanCopyText(
       subsetRows ?? rows,
@@ -390,7 +408,8 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
       placeNameBn,
       placeNameEn,
       placeNameAr,
-      script
+      script,
+      { centerName, directorName, phone }
     );
     const ok = await copyText(text);
     if (ok) {
@@ -400,17 +419,21 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
       copyTimerRef.current = window.setTimeout(() => setCopiedKey(null), 2000);
       onToast(
         script === 'bengali'
-          ? 'রমজানের বাংলা সময়সূচী কপি হয়েছে (Excel / Word / CorelDRAW-এ পেস্ট করুন)।'
+          ? t.uiExtra.ramadanToastCopiedBn
           : script === 'english'
-            ? 'Ramadan timetable copied in English (tab-separated).'
+            ? t.uiExtra.ramadanToastCopiedEn
             : script === 'arabic'
-              ? 'Ramadan timetable copied in Arabic.'
-              : 'WhatsApp-ready Ramadan timetable copied!'
+              ? t.uiExtra.ramadanToastCopiedAr
+              : t.uiExtra.ramadanToastCopiedWa
       );
     }
   };
 
   const handleExportExcel = async () => {
+    if (isDemoMode && onDemoBlocked) {
+      onDemoBlocked('Export Excel (.xlsx)');
+      return;
+    }
     if (!activeSeason || rows.length === 0) return;
     await exportRamadanExcel(
       rows,
@@ -434,17 +457,17 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
   // Group cities by region label for clean <optgroup>
   const cityGroups = useMemo(() => {
     const groups: { label: string; cities: RamadanCity[] }[] = [
-      { label: 'West Bengal & India (পশ্চিমবঙ্গ ও ভারত)', cities: RAMADAN_CITIES.filter((c) => c.locationId === 'west-bengal-india') },
-      { label: 'Bangladesh (বাংলাদেশ)', cities: RAMADAN_CITIES.filter((c) => c.locationId === 'bangladesh') },
-      { label: 'Saudi Arabia (সৌদি আরব)', cities: RAMADAN_CITIES.filter((c) => c.locationId === 'saudi-arabia') },
-      { label: 'UAE & Gulf (উপসাগরীয় দেশ)', cities: RAMADAN_CITIES.filter((c) => c.locationId === 'uae-gulf') },
-      { label: 'Pakistan (পাকিস্তান)', cities: RAMADAN_CITIES.filter((c) => c.locationId === 'pakistan') },
+      { label: t.uiExtra.ramadanGroupWb, cities: RAMADAN_CITIES.filter((c) => c.locationId === 'west-bengal-india') },
+      { label: t.uiExtra.ramadanGroupBd, cities: RAMADAN_CITIES.filter((c) => c.locationId === 'bangladesh') },
+      { label: t.uiExtra.ramadanGroupSa, cities: RAMADAN_CITIES.filter((c) => c.locationId === 'saudi-arabia') },
+      { label: t.uiExtra.ramadanGroupGulf, cities: RAMADAN_CITIES.filter((c) => c.locationId === 'uae-gulf') },
+      { label: t.uiExtra.ramadanGroupPk, cities: RAMADAN_CITIES.filter((c) => c.locationId === 'pakistan') },
       { label: 'Malaysia & Singapore', cities: RAMADAN_CITIES.filter((c) => c.locationId === 'malaysia-singapore') },
       { label: 'UK & Europe', cities: RAMADAN_CITIES.filter((c) => c.locationId === 'uk-europe') },
       { label: 'USA & Canada', cities: RAMADAN_CITIES.filter((c) => c.locationId === 'usa-canada') },
     ];
     return groups;
-  }, []);
+  }, [t.uiExtra]);
 
   const firstRow = rows[0];
   const lastRow = rows[rows.length - 1];
@@ -457,16 +480,35 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-amber-300">
               <MoonStar className="w-4 h-4" />
-              <span>Ramadan Sehri &amp; Iftar Timetable</span>
+              <span>{t.calendar.ramadanBannerTag}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-bengali">
-              {activeSeason ? activeSeason.labelBn : 'পবিত্র রমজানের সময়সূচী'}
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              {activeSeason
+                ? appLang === 'bn'
+                  ? activeSeason.labelBn
+                  : activeSeason.labelEn
+                : t.uiExtra.ramadanTitleFallback}
             </h1>
-            <p className="text-xs sm:text-sm text-emerald-100/90 font-bengali">
-              স্থান: <strong className="text-amber-300">{placeNameBn}</strong> ({placeNameEn}) · মোট{' '}
-              <strong>{toBengaliDigits(rows.length)}</strong> দিন ·{' '}
+            <p className="text-xs sm:text-sm text-emerald-100/90">
+              {t.calendar.ramadanPlaceLabel}{' '}
+              <strong className="text-amber-300">
+                {appLang === 'bn' ? placeNameBn : appLang === 'ar' ? placeNameAr : placeNameEn}
+              </strong>
+              {appLang === 'bn' ? ` (${placeNameEn})` : ''} · {t.uiExtra.ramadanTotalDays}{' '}
+              <strong>
+                {appLang === 'bn'
+                  ? toBengaliDigits(rows.length)
+                  : appLang === 'ar'
+                    ? toArabicDigits(rows.length)
+                    : rows.length}
+              </strong>{' '}
+              {t.uiExtra.ramadanDaysUnit} ·{' '}
               {firstRow && lastRow
-                ? `${toBengaliDigits(firstRow.day.gregorian.day)} ${GREGORIAN_MONTHS[firstRow.day.gregorian.month - 1].bn} – ${toBengaliDigits(lastRow.day.gregorian.day)} ${GREGORIAN_MONTHS[lastRow.day.gregorian.month - 1].bn} ${toBengaliDigits(lastRow.day.gregorian.year)}`
+                ? appLang === 'bn'
+                  ? `${toBengaliDigits(firstRow.day.gregorian.day)} ${GREGORIAN_MONTHS[firstRow.day.gregorian.month - 1].bn} – ${toBengaliDigits(lastRow.day.gregorian.day)} ${GREGORIAN_MONTHS[lastRow.day.gregorian.month - 1].bn} ${toBengaliDigits(lastRow.day.gregorian.year)}`
+                  : appLang === 'ar'
+                    ? `${toArabicDigits(firstRow.day.gregorian.day)} ${GREGORIAN_MONTHS[firstRow.day.gregorian.month - 1].ar} – ${toArabicDigits(lastRow.day.gregorian.day)} ${GREGORIAN_MONTHS[lastRow.day.gregorian.month - 1].ar} ${toArabicDigits(lastRow.day.gregorian.year)}`
+                    : `${firstRow.day.gregorian.day} ${GREGORIAN_MONTHS[firstRow.day.gregorian.month - 1].shortEn} – ${lastRow.day.gregorian.day} ${GREGORIAN_MONTHS[lastRow.day.gregorian.month - 1].shortEn} ${lastRow.day.gregorian.year}`
                 : ''}
             </p>
           </div>
@@ -481,13 +523,13 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                     key={gy}
                     type="button"
                     onClick={() => handleQuickYear(gy)}
-                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold tabular-nums transition-colors cursor-pointer font-bengali ${
+                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold tabular-nums transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-amber-400 text-emerald-950'
                         : 'bg-white/10 text-emerald-100 hover:bg-white/20'
                     }`}
                   >
-                    {toBengaliDigits(gy)} ({gy})
+                    {appLang === 'bn' ? `${toBengaliDigits(gy)} (${gy})` : gy}
                   </button>
                 );
               })}
@@ -503,17 +545,17 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                 }}
                 className="h-9 w-9 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
               </button>
               <select
                 aria-label="Select Ramadan year"
                 value={selectedHijriYear}
                 onChange={(e) => setSelectedHijriYear(Number(e.target.value))}
-                className="h-9 px-3 rounded-lg bg-white/10 border border-emerald-700 text-xs sm:text-sm font-semibold text-white font-bengali"
+                className="h-9 px-3 rounded-lg bg-white/10 border border-emerald-700 text-xs sm:text-sm font-semibold text-white"
               >
                 {seasons.map((s) => (
                   <option key={s.hijriYear} value={s.hijriYear} className="text-slate-900">
-                    {s.labelBn} — {s.gregorianYear}
+                    {appLang === 'bn' ? `${s.labelBn} — ${s.gregorianYear}` : s.labelEn}
                   </option>
                 ))}
               </select>
@@ -528,7 +570,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                 }}
                 className="h-9 w-9 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white cursor-pointer"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4 rtl:rotate-180" />
               </button>
             </div>
           </div>
@@ -540,36 +582,36 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
             <div className="flex items-center gap-2.5">
               <Sunrise className="w-4 h-4 text-amber-300 shrink-0" />
               <div>
-                <div className="text-emerald-200 font-bengali">১ম রোজার সাহরি</div>
-                <div className="text-sm font-bold text-white tabular-nums font-bengali">
-                  {firstRow.sehriBn}
+                <div className="text-emerald-200">{t.uiExtra.ramadanFirstSehri}</div>
+                <div className="text-sm font-bold text-white tabular-nums">
+                  {appLang === 'bn' ? firstRow.sehriBn : appLang === 'ar' ? firstRow.sehriAr : firstRow.sehriEn}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
               <Sunset className="w-4 h-4 text-amber-300 shrink-0" />
               <div>
-                <div className="text-emerald-200 font-bengali">১ম রোজার ইফতার</div>
-                <div className="text-sm font-bold text-white tabular-nums font-bengali">
-                  {firstRow.iftarBn}
+                <div className="text-emerald-200">{t.uiExtra.ramadanFirstIftar}</div>
+                <div className="text-sm font-bold text-white tabular-nums">
+                  {appLang === 'bn' ? firstRow.iftarBn : appLang === 'ar' ? firstRow.iftarAr : firstRow.iftarEn}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
               <Sunrise className="w-4 h-4 text-emerald-300 shrink-0" />
               <div>
-                <div className="text-emerald-200 font-bengali">শেষ রোজার সাহরি</div>
-                <div className="text-sm font-bold text-white tabular-nums font-bengali">
-                  {lastRow.sehriBn}
+                <div className="text-emerald-200">{t.uiExtra.ramadanLastSehri}</div>
+                <div className="text-sm font-bold text-white tabular-nums">
+                  {appLang === 'bn' ? lastRow.sehriBn : appLang === 'ar' ? lastRow.sehriAr : lastRow.sehriEn}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
               <Sunset className="w-4 h-4 text-emerald-300 shrink-0" />
               <div>
-                <div className="text-emerald-200 font-bengali">শেষ রোজার ইফতার</div>
-                <div className="text-sm font-bold text-white tabular-nums font-bengali">
-                  {lastRow.iftarBn}
+                <div className="text-emerald-200">{t.uiExtra.ramadanLastIftar}</div>
+                <div className="text-sm font-bold text-white tabular-nums">
+                  {appLang === 'bn' ? lastRow.iftarBn : appLang === 'ar' ? lastRow.iftarAr : lastRow.iftarEn}
                 </div>
               </div>
             </div>
@@ -583,7 +625,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 font-bengali">
               <MapPin className="w-4 h-4 shrink-0" />
-              <span>জেলা / শহর নির্বাচন করুন:</span>
+              <span>{t.calendar.ramadanSelectCity}</span>
             </span>
 
             <select
@@ -593,13 +635,13 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
               className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm font-semibold font-bengali text-slate-900 dark:text-slate-100"
             >
               {customGps && (
-                <option value="">{customGps.labelBn}</option>
+                <option value="">{appLang === 'bn' ? customGps.labelBn : customGps.labelEn}</option>
               )}
               {cityGroups.map((group) => (
                 <optgroup key={group.label} label={group.label}>
                   {group.cities.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.nameBn} — {c.nameEn}
+                      {appLang === 'bn' ? `${c.nameBn} — ${c.nameEn}` : appLang === 'ar' ? c.nameAr : c.nameEn}
                     </option>
                   ))}
                 </optgroup>
@@ -610,10 +652,10 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
               type="button"
               onClick={handleDetectGps}
               disabled={detectingGps}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-semibold font-bengali cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               <LocateFixed className="w-3.5 h-3.5 shrink-0" />
-              <span>{detectingGps ? 'খোঁজা হচ্ছে...' : 'আমার GPS লোকেশন'}</span>
+              <span>{detectingGps ? t.calendar.detecting : t.calendar.ramadanMyGps}</span>
             </button>
           </div>
 
@@ -621,9 +663,9 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
             <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
               {(
                 [
-                  { id: 'bn', label: 'বাংলা' },
+                  { id: 'bn', label: t.calendar.bengali },
                   { id: 'en', label: 'EN' },
-                  { id: 'ar', label: 'العربية' },
+                  { id: 'ar', label: appLang === 'ar' ? 'العربية' : 'AR' },
                 ] as const
               ).map((l) => (
                 <button
@@ -631,8 +673,6 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                   type="button"
                   onClick={() => setTableLang(l.id)}
                   className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer ${
-                    l.id === 'ar' ? 'font-arabic' : 'font-bengali'
-                  } ${
                     tableLang === l.id
                       ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
                       : 'text-slate-600 dark:text-slate-400'
@@ -653,7 +693,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>মিনিট ও চাঁদ সমন্বয়</span>
+              <span>{t.calendar.ramadanAdjustBtn}</span>
             </button>
           </div>
         </div>
@@ -662,7 +702,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div>
               <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Calculation Method (হিসাব পদ্ধতি)
+                {t.uiExtra.ramadanCalcMethod}
               </label>
               <select
                 value={calcMethod}
@@ -671,15 +711,15 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
               >
                 {RAMADAN_CALC_METHODS.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.nameEn}
+                    {appLang === 'bn' ? m.nameBn : m.nameEn}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1 font-bengali">
-                সাহরি সতর্কতা (ইহতিয়াত মিনিট)
+              <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                {t.uiExtra.ramadanSehriBuffer}
               </label>
               <div className="flex items-center gap-2">
                 <button
@@ -689,7 +729,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                 >
                   −
                 </button>
-                <span className="flex-1 text-center font-mono-tabular font-bold">
+                <span className="flex-1 text-center font-mono-tabular font-bold" dir="ltr">
                   {sehriBuffer > 0 ? `+${sehriBuffer}` : sehriBuffer} min
                 </span>
                 <button
@@ -703,8 +743,8 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1 font-bengali">
-                ইফতার সতর্কতা (ইহতিয়াত মিনিট)
+              <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                {t.uiExtra.ramadanIftarBuffer}
               </label>
               <div className="flex items-center gap-2">
                 <button
@@ -714,7 +754,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                 >
                   −
                 </button>
-                <span className="flex-1 text-center font-mono-tabular font-bold">
+                <span className="flex-1 text-center font-mono-tabular font-bold" dir="ltr">
                   {iftarBuffer > 0 ? `+${iftarBuffer}` : iftarBuffer} min
                 </span>
                 <button
@@ -728,10 +768,10 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1 font-bengali">
-                রমজান শুরুর তারিখ (চাঁদ দেখা)
+              <label className="block font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                {t.uiExtra.ramadanStartAdjust}
               </label>
-              <div className="grid grid-cols-5 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
+              <div className="grid grid-cols-5 gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg" dir="ltr">
                 {[-2, -1, 0, 1, 2].map((off) => (
                   <button
                     key={off}
@@ -753,21 +793,22 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
       </div>
 
       {/* Main Timetable Card */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <section className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        {isDemoMode && <DemoWatermark centerName={centerName} />}
         {/* Top Copy & Export Toolbar */}
         <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/30 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => handleCopy('bengali')}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold font-bengali transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 copiedKey === 'bengali'
                   ? 'border-emerald-600 bg-emerald-700 text-white'
                   : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100'
               }`}
             >
               {copiedKey === 'bengali' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedKey === 'bengali' ? 'বাংলা কপি হয়েছে' : 'বাংলা সময়সূচী কপি করুন'}</span>
+              <span>{copiedKey === 'bengali' ? t.uiExtra.ramadanCopiedBnBtn : t.uiExtra.ramadanCopyBnBtn}</span>
             </button>
 
             <button
@@ -780,33 +821,33 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
               }`}
             >
               {copiedKey === 'english' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedKey === 'english' ? 'English Copied' : 'English Table কপি'}</span>
+              <span>{copiedKey === 'english' ? t.uiExtra.ramadanCopiedEnBtn : t.uiExtra.ramadanCopyEnBtn}</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleCopy('arabic')}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold font-arabic transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 copiedKey === 'arabic'
                   ? 'border-amber-600 bg-amber-700 text-white'
                   : 'border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100'
               }`}
             >
               {copiedKey === 'arabic' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedKey === 'arabic' ? 'تم النسخ' : 'نسخ بالعربية'}</span>
+              <span>{copiedKey === 'arabic' ? t.uiExtra.ramadanCopiedArBtn : t.uiExtra.ramadanCopyArBtn}</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleCopy('whatsapp')}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold font-bengali transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 copiedKey === 'whatsapp'
                   ? 'border-emerald-600 bg-emerald-700 text-white'
                   : 'border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
               }`}
             >
               {copiedKey === 'whatsapp' ? <Check className="w-3.5 h-3.5" /> : <MessageCircle className="w-3.5 h-3.5" />}
-              <span>{copiedKey === 'whatsapp' ? 'কপি হয়েছে' : 'WhatsApp টেক্সট কপি'}</span>
+              <span>{copiedKey === 'whatsapp' ? t.uiExtra.ramadanCopiedWaBtn : t.uiExtra.ramadanCopyWaBtn}</span>
             </button>
           </div>
 
@@ -821,11 +862,17 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => {
+                if (isDemoMode && onDemoBlocked) {
+                  onDemoBlocked('Print');
+                  return;
+                }
+                window.print();
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Print</span>
+              <span>{t.common.print}</span>
             </button>
           </div>
         </div>
@@ -841,28 +888,28 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 font-bold">
                 <th className="py-3 px-3">
-                  {tableLang === 'bn' ? 'রোজা' : tableLang === 'ar' ? 'رمضان' : 'Roza'}
+                  {tableLang === 'bn' && appLang === 'bn' ? t.calendar.ramadanRoza : tableLang === 'ar' ? 'رمضان' : t.calendar.ramadanRoza}
                 </th>
                 <th className="py-3 px-3">
-                  {tableLang === 'bn' ? 'ইংরেজি তারিখ' : tableLang === 'ar' ? 'التاريخ الميلادي' : 'Date'}
+                  {tableLang === 'ar' ? 'التاريخ الميلادي' : t.calendar.ramadanGregDate}
                 </th>
                 <th className="py-3 px-3">
-                  {tableLang === 'bn' ? 'বাংলা তারিখ' : tableLang === 'ar' ? 'التاريخ البنغالي' : 'Bengali Date'}
+                  {tableLang === 'ar' ? 'التاريخ البنغالي' : t.calendar.ramadanBnDate}
                 </th>
                 <th className="py-3 px-3">
-                  {tableLang === 'bn' ? 'বার' : tableLang === 'ar' ? 'اليوم' : 'Day'}
+                  {tableLang === 'ar' ? 'اليوم' : t.calendar.ramadanDay}
                 </th>
                 <th className="py-3 px-3 text-emerald-800 dark:text-emerald-300">
-                  {tableLang === 'bn' ? 'সাহরি শেষ' : tableLang === 'ar' ? 'الإمساك / السحور' : 'Sehri Ends'}
+                  {tableLang === 'ar' ? 'الإمساك / السحور' : t.calendar.ramadanSehri}
                 </th>
                 <th className="py-3 px-3 text-slate-600 dark:text-slate-400">
-                  {tableLang === 'bn' ? 'সূর্যোদয়' : tableLang === 'ar' ? 'الشروق' : 'Sunrise'}
+                  {tableLang === 'ar' ? 'الشروق' : t.calendar.ramadanSunrise}
                 </th>
                 <th className="py-3 px-3 text-amber-800 dark:text-amber-300">
-                  {tableLang === 'bn' ? 'ইফতার' : tableLang === 'ar' ? 'الإفطار' : 'Iftar'}
+                  {tableLang === 'ar' ? 'الإفطار' : t.calendar.ramadanIftar}
                 </th>
                 <th className="py-3 px-3">
-                  {tableLang === 'bn' ? 'রোজার সময়' : tableLang === 'ar' ? 'المدة' : 'Duration'}
+                  {tableLang === 'ar' ? 'المدة' : t.calendar.ramadanDuration}
                 </th>
               </tr>
             </thead>
@@ -894,18 +941,12 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                               {copiedKey === ashraCopyKey ? (
                                 <>
                                   <Check className="w-3 h-3" />
-                                  <span>{tableLang === 'bn' ? 'কপি হয়েছে' : 'Copied'}</span>
+                                  <span>{t.uiExtra.ramadanCopiedShort}</span>
                                 </>
                               ) : (
                                 <>
                                   <Copy className="w-3 h-3" />
-                                  <span>
-                                    {tableLang === 'bn'
-                                      ? 'এই ১০ দিন কপি'
-                                      : tableLang === 'ar'
-                                        ? 'نسخ هذه العشر'
-                                        : 'Copy Ashra'}
-                                  </span>
+                                  <span>{t.uiExtra.ramadanCopyAshraBtn}</span>
                                 </>
                               )}
                             </button>
@@ -933,7 +974,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                             : String(r.rozaNumber).padStart(2, '0')}
                         {isQadr && (
                           <span className="block text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                            {tableLang === 'bn' ? 'শবে কদর' : tableLang === 'ar' ? 'ليلة القدر' : 'Shab-e-Qadr'}
+                            {t.uiExtra.ramadanShabeQadr}
                           </span>
                         )}
                       </td>
@@ -948,7 +989,7 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
                         {tableLang === 'bn'
                           ? `${toBengaliDigits(b.day)} ${b.monthNameBn}`
                           : tableLang === 'ar'
-                            ? `${toArabicDigits(b.day)} ${b.monthNameBn}`
+                            ? `${toArabicDigits(b.day)} ${b.monthNameEn}`
                             : `${b.day} ${b.monthNameEn}`}
                       </td>
                       <td
@@ -981,11 +1022,9 @@ export const RamadanView: React.FC<RamadanViewProps> = ({
         </div>
 
         {/* Footer Note */}
-        <div className="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 text-xs text-slate-600 dark:text-slate-400 font-bengali flex flex-wrap items-center justify-between gap-2">
-          <span>
-            সতর্কতা: স্থানীয় মসজিদ/চাঁদ দেখার ঘোষণা অনুযায়ী ১–২ মিনিট বা ১ দিন পার্থক্য হতে পারে। উপরের <strong>“মিনিট ও চাঁদ সমন্বয়”</strong> থেকে তা সহজেই ঠিক করে নিতে পারবেন।
-          </span>
-          <span className="font-mono-tabular text-[11px] text-slate-500">
+        <div className="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 text-xs text-slate-600 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
+          <span>{t.uiExtra.ramadanWarningNote}</span>
+          <span className="font-mono-tabular text-[11px] text-slate-500" dir="ltr">
             {activeLat.toFixed(3)}°N, {activeLon.toFixed(3)}°E · {activeTz}
           </span>
         </div>
