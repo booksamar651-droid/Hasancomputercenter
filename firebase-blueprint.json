@@ -1,0 +1,198 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public website configuration synced across all devices (profile, access flags, banners, designs metadata, website package, courses).",
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "object",
+          "description": "Public center branding, director name, and contact details."
+        },
+        "freeForEveryone": {
+          "type": "boolean",
+          "description": "When true, unlocks Calendar and Paid Designs for all visitors."
+        },
+        "demoModeEnabled": {
+          "type": "boolean",
+          "description": "When true, enables the watermarked calendar demo."
+        },
+        "banners": {
+          "type": "object",
+          "description": "Ad slider and page banner configuration."
+        },
+        "designs": {
+          "type": "array",
+          "description": "Catalog of store designs (without oversized base64 payloads)."
+        },
+        "websitePackage": {
+          "type": "object",
+          "description": "Website purchase package and customization options."
+        },
+        "courses": {
+          "type": "array",
+          "description": "Published computer and design courses."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["profile", "freeForEveryone", "demoModeEnabled", "updatedAt"]
+    },
+    "AccessCode": {
+      "title": "AccessCode",
+      "description": "Non-PII lookup document enabling any buyer device to verify whether a specific Access Code is currently active.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "description": "Uppercase license code matching document ID."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this code currently unlocks Calendar and Paid Designs."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["code", "active", "updatedAt"]
+    },
+    "LicenseRecord": {
+      "title": "LicenseRecord",
+      "description": "Owner-only buyer license metadata isolated from public access lookups to protect buyer PII.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "buyerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "buyerPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "buyerName", "buyerPhone", "active", "createdAt", "updatedAt"]
+    },
+    "MasterAccessHash": {
+      "title": "MasterAccessHash",
+      "description": "Salted SHA-256 hash entry for verifying the Owner Master Code across devices without storing plaintext secrets.",
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["active", "updatedAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Registered user profile and Owner-controlled paid access approval flags.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "calendarAccess": {
+          "type": "boolean"
+        },
+        "paidDesignsAccess": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "calendarAccess", "paidDesignsAccess", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Optional trusted admin UID marker document managed outside client SDK.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": ["enabled"]
+    }
+  },
+  "firestore": {
+    "/siteConfig/{docId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Public read-only site config (`public` doc); Owner-only writes."
+    },
+    "/accessCodes/{code}": {
+      "schema": { "$ref": "#/entities/AccessCode" },
+      "description": "Zero-PII code verification documents. Single-doc get allowed for valid code IDs; list/write restricted to Owner."
+    },
+    "/licenseRecords/{code}": {
+      "schema": { "$ref": "#/entities/LicenseRecord" },
+      "description": "Owner-only buyer license metadata containing PII."
+    },
+    "/masterAccess/{codeHash}": {
+      "schema": { "$ref": "#/entities/MasterAccessHash" },
+      "description": "Salted SHA-256 hash lookup for cross-device Owner Master Code verification. No listing allowed."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Registered user profiles and Owner-approved Calendar/Paid Designs access flags."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin marker documents (server-managed)."
+    }
+  }
+}

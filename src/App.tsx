@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import {
   CheckCircle2,
   Download,
@@ -118,6 +119,21 @@ import {
   loadRegisteredUsers,
   saveRegisteredUsers,
 } from './utils/userAuth';
+import { auth, testConnection } from './lib/firebase';
+import {
+  deleteCloudLicenseKey,
+  fetchAdminLicenseRecords,
+  fetchPublicSiteConfig,
+  isFirebaseAdminUser,
+  pushPublicSiteConfig,
+  setCloudMasterCode,
+  signInWithGooglePopup,
+  signOutFirebase,
+  syncAllLocalSiteDataToCloud,
+  toggleCloudLicenseKey,
+  upsertCloudLicenseKey,
+  verifyAccessCodeInCloud,
+} from './utils/cloudSync';
 import { useLanguage } from './i18n/LanguageContext';
 import { AppLanguage, LANGUAGE_OPTIONS, interpolate } from './i18n/translations';
 
@@ -205,6 +221,17 @@ export default function App() {
   const [unlockedCalendarCode, setUnlockedCalendarCode] = useState<string>(() =>
     loadCalendarAccessCode()
   );
+  const [cloudVerifiedCode, setCloudVerifiedCode] = useState<string>(() => {
+    try {
+      return (localStorage.getItem('hcc_cloud_verified_code_v1') || '').trim().toUpperCase();
+    } catch {
+      return '';
+    }
+  });
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [isCloudSyncing, setIsCloudSyncing] = useState(false);
+  const publicSyncTimerRef = useRef<number | null>(null);
+  const isCloudAdmin = useMemo(() => isFirebaseAdminUser(firebaseUser), [firebaseUser]);
   const [registeredUsers, setRegisteredUsers] = useState<RegisteredUserAccount[]>(() =>
     loadRegisteredUsers()
   );
@@ -217,15 +244,111 @@ export default function App() {
   const [cartItemIds, setCartItemIds] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
 
+  // Cloud startup check + live public config pull + cross-device Access Code re-verification
+  useEffect(() => {
+    let active = true;
+    void testConnection();
+
+    void (async () => {
+      const cloudConfig = await fetchPublicSiteConfig();
+      if (!active || !cloudConfig) return;
+      setSiteData((prev) => {
+        const merged: SiteData = {
+          ...prev,
+          profile: cloudConfig.profile ? { ...prev.profile, ...cloudConfig.profile } : prev.profile,
+          banners: cloudConfig.banners ?? prev.banners,
+          designs:
+            cloudConfig.designs && cloudConfig.designs.length > 0
+              ? cloudConfig.designs
+              : prev.designs,
+          websitePackage: cloudConfig.websitePackage ?? prev.websitePackage,
+          courses:
+            cloudConfig.courses && cloudConfig.courses.length > 0
+              ? cloudConfig.courses
+              : prev.courses,
+          calendarAccess: {
+            ...prev.calendarAccess,
+            freeForEveryone: cloudConfig.freeForEveryone,
+            demoModeEnabled: cloudConfig.demoModeEnabled,
+          },
+        };
+        saveSiteData(merged);
+        return merged;
+      });
+    })();
+
+    const savedCode = loadCalendarAccessCode();
+    if (savedCode) {
+      void (async () => {
+        const status = await verifyAccessCodeInCloud(savedCode);
+        if (!active) return;
+        if (status === 'valid_master' || status === 'valid_license') {
+          setCloudVerifiedCode(savedCode);
+          try {
+            localStorage.setItem('hcc_cloud_verified_code_v1', savedCode);
+          } catch {
+            // Ignore storage errors
+          }
+        } else if (status === 'suspended') {
+          setCloudVerifiedCode('');
+          try {
+            localStorage.removeItem('hcc_cloud_verified_code_v1');
+          } catch {
+            // Ignore storage errors
+          }
+        }
+      })();
+    }
+
+    const unsub = onAuthStateChanged(auth, (fbUser) => {
+      if (!active) return;
+      setFirebaseUser(fbUser);
+      if (isFirebaseAdminUser(fbUser)) {
+        void (async () => {
+          try {
+            const cloudKeys = await fetchAdminLicenseRecords();
+            if (!active || cloudKeys.length === 0) return;
+            setSiteData((prev) => {
+              const seen = new Set(cloudKeys.map((k) => k.code.toUpperCase()));
+              const localOnly = prev.calendarAccess.licenseKeys.filter(
+                (k) => !seen.has(k.code.toUpperCase())
+              );
+              const next: SiteData = {
+                ...prev,
+                calendarAccess: {
+                  ...prev.calendarAccess,
+                  licenseKeys: [...cloudKeys, ...localOnly],
+                },
+              };
+              saveSiteData(next);
+              return next;
+            });
+          } catch {
+            // Ignore initial admin list read issues
+          }
+        })();
+      }
+    });
+
+    return () => {
+      active = false;
+      unsub();
+      if (publicSyncTimerRef.current) {
+        window.clearTimeout(publicSyncTimerRef.current);
+      }
+    };
+  }, []);
+
   const currentUser = useMemo(() => {
     if (!currentUserId) return null;
     return registeredUsers.find((u) => u.id === currentUserId) ?? null;
   }, [registeredUsers, currentUserId]);
 
-  const hasValidAccessCode = useMemo(
-    () => isCalendarAccessCodeValid(unlockedCalendarCode, siteData),
-    [unlockedCalendarCode, siteData]
-  );
+  const hasValidAccessCode = useMemo(() => {
+    if (isCalendarAccessCodeValid(unlockedCalendarCode, siteData)) return true;
+    const clean = unlockedCalendarCode.trim().toUpperCase();
+    return Boolean(clean && cloudVerifiedCode === clean);
+  }, [unlockedCalendarCode, siteData, cloudVerifiedCode]);
 
   // Separate access checks: logging in alone NEVER unlocks Calendar or Paid Designs.
   // Only Owner approval ON, an active Access Code, Free-for-Everyone mode, or Owner session unlocks them.
@@ -360,9 +483,18 @@ export default function App() {
     clearOwnerAuth();
     setOwnerAuthenticated(false);
     setOwnerRouteRequested(false);
-    if (isOwnerMasterCode(unlockedCalendarCode, siteData)) {
+    if (isCloudAdmin) {
+      void signOutFirebase().catch(() => {});
+    }
+    if (isOwnerMasterCode(unlockedCalendarCode, siteData) || cloudVerifiedCode === unlockedCalendarCode) {
       clearCalendarAccessCode();
       setUnlockedCalendarCode('');
+      setCloudVerifiedCode('');
+      try {
+        localStorage.removeItem('hcc_cloud_verified_code_v1');
+      } catch {
+        // Ignore storage errors
+      }
     }
     clearOwnerRouteParams();
     clearDemoQueryParam();
@@ -371,10 +503,75 @@ export default function App() {
   };
 
   const updateSiteData = (next: SiteData): boolean => {
+    const prev = siteData;
     const saved = saveSiteData(next);
     if (!saved) return false;
     setSiteData(next);
+
+    // Real-time cloud sync when Owner is signed in via Google
+    if (isCloudAdmin) {
+      const prevMaster = prev.calendarAccess.masterOwnerCode.trim().toUpperCase();
+      const nextMaster = next.calendarAccess.masterOwnerCode.trim().toUpperCase();
+      if (nextMaster && nextMaster !== prevMaster) {
+        void setCloudMasterCode(nextMaster, prevMaster).catch(() => {});
+      }
+
+      const prevMap = new Map(prev.calendarAccess.licenseKeys.map((k) => [k.code.toUpperCase(), k]));
+      const nextMap = new Map(next.calendarAccess.licenseKeys.map((k) => [k.code.toUpperCase(), k]));
+      nextMap.forEach((item, code) => {
+        const old = prevMap.get(code);
+        if (!old) {
+          void upsertCloudLicenseKey(item).catch(() => {});
+        } else if (old.active !== item.active) {
+          void toggleCloudLicenseKey(code, item.active).catch(() => {});
+        }
+      });
+      prevMap.forEach((_, code) => {
+        if (!nextMap.has(code)) {
+          void deleteCloudLicenseKey(code).catch(() => {});
+        }
+      });
+
+      if (publicSyncTimerRef.current) {
+        window.clearTimeout(publicSyncTimerRef.current);
+      }
+      publicSyncTimerRef.current = window.setTimeout(() => {
+        void pushPublicSiteConfig(next).catch(() => {});
+      }, 600);
+    }
+
     return true;
+  };
+
+  const handleConnectCloudAdmin = async () => {
+    setIsCloudSyncing(true);
+    try {
+      const user = await signInWithGooglePopup();
+      if (!isFirebaseAdminUser(user)) {
+        await signOutFirebase();
+        showToast('Only the owner Google account is authorized for Cloud Sync.');
+        return;
+      }
+      await syncAllLocalSiteDataToCloud(siteData);
+      showToast('Cloud Sync connected & all local codes/settings uploaded!');
+    } catch {
+      showToast('Could not connect Cloud Sync. Please try again.');
+    } finally {
+      setIsCloudSyncing(false);
+    }
+  };
+
+  const handleSyncAllToCloud = async () => {
+    if (!isCloudAdmin) return;
+    setIsCloudSyncing(true);
+    try {
+      await syncAllLocalSiteDataToCloud(siteData);
+      showToast('All Access Codes, Master Code & settings synced to cloud!');
+    } catch {
+      showToast('Cloud sync failed. Please check your connection.');
+    } finally {
+      setIsCloudSyncing(false);
+    }
   };
 
   const handleUnlockCalendar = (code: string, siteDataOverride?: SiteData) => {
@@ -383,6 +580,12 @@ export default function App() {
     const isMaster = isOwnerMasterCode(clean, targetData);
     saveCalendarAccessCode(clean);
     setUnlockedCalendarCode(clean);
+    setCloudVerifiedCode(clean);
+    try {
+      localStorage.setItem('hcc_cloud_verified_code_v1', clean);
+    } catch {
+      // Ignore storage errors
+    }
     if (isMaster) {
       saveOwnerAuth(true);
       setOwnerAuthenticated(true);
@@ -398,11 +601,23 @@ export default function App() {
   const handleLockCalendar = () => {
     clearCalendarAccessCode();
     setUnlockedCalendarCode('');
+    setCloudVerifiedCode('');
+    try {
+      localStorage.removeItem('hcc_cloud_verified_code_v1');
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   const handleLockCalendarFromToolbar = () => {
     clearCalendarAccessCode();
     setUnlockedCalendarCode('');
+    setCloudVerifiedCode('');
+    try {
+      localStorage.removeItem('hcc_cloud_verified_code_v1');
+    } catch {
+      // Ignore storage errors
+    }
     if (ownerAuthenticated) {
       clearOwnerAuth();
       setOwnerAuthenticated(false);
@@ -421,6 +636,12 @@ export default function App() {
     setOwnerRouteRequested(false);
     clearCalendarAccessCode();
     setUnlockedCalendarCode('');
+    setCloudVerifiedCode('');
+    try {
+      localStorage.removeItem('hcc_cloud_verified_code_v1');
+    } catch {
+      // Ignore storage errors
+    }
     setDemoModeActive(false);
     setDemoBlockedAction(null);
     clearOwnerRouteParams();
@@ -1186,8 +1407,13 @@ export default function App() {
             users={registeredUsers}
             vipPassActive={vipPassActive}
             isOwner={ownerAuthenticated}
+            isCloudAdmin={isCloudAdmin}
+            cloudAdminEmail={firebaseUser?.email ?? null}
+            isCloudSyncing={isCloudSyncing}
             isCalendarUnlockedOnDevice={isCalendarUnlocked}
             onUpdateSiteData={updateSiteData}
+            onConnectCloudAdmin={handleConnectCloudAdmin}
+            onSyncAllToCloud={handleSyncAllToCloud}
             onToggleUserCalendarAccess={handleToggleUserCalendarAccess}
             onToggleUserPaidDesignsAccess={handleToggleUserPaidDesignsAccess}
             onDeleteUser={handleDeleteUser}

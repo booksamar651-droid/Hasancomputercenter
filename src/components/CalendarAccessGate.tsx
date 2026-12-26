@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { CalendarLicenseKey, SiteData } from '../types/site';
 import { buildWhatsAppUrl, getBannersConfig, isCalendarAccessCodeValid } from '../utils/siteStorage';
+import { verifyAccessCodeInCloud } from '../utils/cloudSync';
 import { useLanguage } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/translations';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -42,6 +43,7 @@ export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
   const gateBanner = getBannersConfig(siteData).pageBanners.accessGate;
   const [inputCode, setInputCode] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
 
   const suspendedMessage = suspendedKey
     ? lang === 'bn'
@@ -65,29 +67,47 @@ export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
     suspendedMessage
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (checking) return;
     const cleaned = inputCode.trim().toUpperCase();
     if (!cleaned) {
       setErrorMsg(t.accessGate.errEmpty);
       return;
     }
 
-    const disabledKey = siteData.calendarAccess.licenseKeys.find(
-      (k) => k.code.trim().toUpperCase() === cleaned && !k.active
-    );
-    if (disabledKey) {
-      setErrorMsg(interpolate(t.accessGate.errSuspended, { phone: siteData.profile.phone }));
-      return;
-    }
-
-    if (!isCalendarAccessCodeValid(cleaned, siteData)) {
-      setErrorMsg(t.accessGate.errInvalid);
-      return;
-    }
-
+    setChecking(true);
     setErrorMsg(null);
-    onUnlock(cleaned);
+    try {
+      // 1. Check live Firestore cloud first (works across ALL mobile phones & browsers)
+      const cloudStatus = await verifyAccessCodeInCloud(cleaned);
+      if (cloudStatus === 'valid_master' || cloudStatus === 'valid_license') {
+        onUnlock(cleaned);
+        return;
+      }
+      if (cloudStatus === 'suspended') {
+        setErrorMsg(interpolate(t.accessGate.errSuspended, { phone: siteData.profile.phone }));
+        return;
+      }
+
+      // 2. Fallback to local browser check (if Owner hasn't synced yet or device is offline)
+      const disabledKey = siteData.calendarAccess.licenseKeys.find(
+        (k) => k.code.trim().toUpperCase() === cleaned && !k.active
+      );
+      if (disabledKey) {
+        setErrorMsg(interpolate(t.accessGate.errSuspended, { phone: siteData.profile.phone }));
+        return;
+      }
+
+      if (!isCalendarAccessCodeValid(cleaned, siteData)) {
+        setErrorMsg(t.accessGate.errInvalid);
+        return;
+      }
+
+      onUnlock(cleaned);
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
@@ -243,10 +263,11 @@ export const CalendarAccessGate: React.FC<CalendarAccessGateProps> = ({
 
             <button
               type="submit"
-              className="w-full h-12 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              disabled={checking}
+              className="w-full h-12 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Unlock className="w-4 h-4" />
-              <span>{t.accessGate.unlockBtn}</span>
+              <span>{checking ? '...' : t.accessGate.unlockBtn}</span>
             </button>
           </form>
 

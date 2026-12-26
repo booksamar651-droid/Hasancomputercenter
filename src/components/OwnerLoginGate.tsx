@@ -2,6 +2,13 @@ import React, { useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, KeyRound, ShieldCheck, Unlock } from 'lucide-react';
 import { SiteData } from '../types/site';
 import { isOwnerMasterCode } from '../utils/siteStorage';
+import {
+  isFirebaseAdminUser,
+  signInWithGooglePopup,
+  signOutFirebase,
+  verifyMasterCodeInCloud,
+} from '../utils/cloudSync';
+import { ADMIN_OWNER_EMAIL } from '../lib/firebase';
 import { useLanguage } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/translations';
 
@@ -16,24 +23,64 @@ export const OwnerLoginGate: React.FC<OwnerLoginGateProps> = ({
   onSuccess,
   onBack,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [inputCode, setInputCode] = useState('');
   const [showCode, setShowCode] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (checking) return;
     const cleaned = inputCode.trim().toUpperCase();
     if (!cleaned) {
       setErrorMsg(t.ownerLogin.errEmpty);
       return;
     }
-    if (!isOwnerMasterCode(cleaned, siteData)) {
-      setErrorMsg(t.ownerLogin.errInvalid);
-      return;
-    }
+
+    setChecking(true);
     setErrorMsg(null);
-    onSuccess(cleaned);
+    try {
+      const cloudMatch = await verifyMasterCodeInCloud(cleaned);
+      if (cloudMatch || isOwnerMasterCode(cleaned, siteData)) {
+        onSuccess(cleaned);
+        return;
+      }
+      setErrorMsg(t.ownerLogin.errInvalid);
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const handleOwnerGoogleSignIn = async () => {
+    if (checking) return;
+    setChecking(true);
+    setErrorMsg(null);
+    try {
+      const user = await signInWithGooglePopup();
+      if (!isFirebaseAdminUser(user)) {
+        await signOutFirebase();
+        setErrorMsg(
+          lang === 'bn'
+            ? `শুধুমাত্র মালিকের Google অ্যাকাউন্ট (${ADMIN_OWNER_EMAIL}) দিয়ে এখানে ঢোকা যাবে।`
+            : lang === 'ur'
+              ? `صرف مالک کا Google اکاؤنٹ (${ADMIN_OWNER_EMAIL}) یہاں لاگ ان کر سکتا ہے۔`
+              : lang === 'ar'
+                ? `يُسمح فقط لحساب Google الخاص بالمالك (${ADMIN_OWNER_EMAIL}) بالدخول هنا.`
+                : `Only the owner Google account (${ADMIN_OWNER_EMAIL}) is authorized here.`
+        );
+        return;
+      }
+      onSuccess(siteData.calendarAccess.masterOwnerCode);
+    } catch {
+      setErrorMsg(
+        lang === 'bn'
+          ? 'Google লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।'
+          : 'Google sign-in was cancelled or failed. Please try again.'
+      );
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
@@ -57,6 +104,32 @@ export const OwnerLoginGate: React.FC<OwnerLoginGateProps> = ({
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
             {t.ownerLogin.desc}
           </p>
+
+          <button
+            type="button"
+            disabled={checking}
+            onClick={handleOwnerGoogleSignIn}
+            className="w-full h-11 px-4 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <span>
+              {lang === 'bn'
+                ? 'Owner Google Sign-In (Cloud Sync)'
+                : lang === 'ur'
+                  ? 'مالک گوگل سائن ان (کلاؤڈ سنک)'
+                  : lang === 'ar'
+                    ? 'دخول المالك عبر Google (المزامنة السحابية)'
+                    : 'Owner Google Sign-In (Cloud Sync)'}
+            </span>
+          </button>
+
+          <div className="relative flex items-center">
+            <div className="grow border-t border-slate-200 dark:border-slate-800" />
+            <span className="shrink-0 mx-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              {t.common.or}
+            </span>
+            <div className="grow border-t border-slate-200 dark:border-slate-800" />
+          </div>
 
           <div className="space-y-1.5">
             <label
@@ -103,10 +176,11 @@ export const OwnerLoginGate: React.FC<OwnerLoginGateProps> = ({
 
           <button
             type="submit"
-            className="w-full h-11 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            disabled={checking}
+            className="w-full h-11 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <Unlock className="w-4 h-4" />
-            <span>{t.ownerLogin.openBtn}</span>
+            <span>{checking ? '...' : t.ownerLogin.openBtn}</span>
           </button>
 
           <button

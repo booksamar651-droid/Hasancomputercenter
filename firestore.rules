@@ -1,0 +1,224 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'booksamar651@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCodeId(code) {
+      return code is string && code.size() >= 4 && code.size() <= 40 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function isValidHashId(codeHash) {
+      return codeHash is string && codeHash.size() == 64 && codeHash.matches('^[a-f0-9]{64}$');
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidListOrMissing(data, key, maxSize) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxSize &&
+        (data[key].size() == 0 || data[key][0] is map)
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll(['profile', 'freeForEveryone', 'demoModeEnabled', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'profile',
+          'freeForEveryone',
+          'demoModeEnabled',
+          'banners',
+          'designs',
+          'websitePackage',
+          'courses',
+          'updatedAt'
+        ]) &&
+        data.profile is map &&
+        data.profile.keys().hasOnly([
+          'centerName',
+          'websiteTitle',
+          'directorName',
+          'directorTitle',
+          'phone',
+          'whatsappCountryCode',
+          'address',
+          'taglineEn',
+          'taglineBn',
+          'hours'
+        ]) &&
+        data.freeForEveryone is bool &&
+        data.demoModeEnabled is bool &&
+        (!( 'banners' in data ) || data.banners is map) &&
+        (!( 'websitePackage' in data ) || data.websitePackage is map) &&
+        isValidListOrMissing(data, 'designs', 100) &&
+        isValidListOrMissing(data, 'courses', 50) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAccessCode(data, code) {
+      return data.keys().hasAll(['code', 'active', 'updatedAt']) &&
+        data.keys().hasOnly(['code', 'active', 'updatedAt']) &&
+        data.code is string &&
+        data.code == code &&
+        isValidCodeId(data.code) &&
+        data.active is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLicenseRecord(data, code) {
+      return data.keys().hasAll(['code', 'buyerName', 'buyerPhone', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['code', 'buyerName', 'buyerPhone', 'note', 'active', 'createdAt', 'updatedAt']) &&
+        data.code is string &&
+        data.code == code &&
+        isValidCodeId(data.code) &&
+        isBoundedString(data.buyerName, 120) &&
+        isBoundedString(data.buyerPhone, 30) &&
+        (!( 'note' in data ) || isBoundedString(data.note, 240)) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMasterAccess(data) {
+      return data.keys().hasAll(['active', 'updatedAt']) &&
+        data.keys().hasOnly(['active', 'updatedAt']) &&
+        data.active is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'calendarAccess', 'paidDesignsAccess', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'fullName', 'email', 'photoURL', 'calendarAccess', 'paidDesignsAccess', 'createdAt', 'updatedAt']) &&
+        data.uid is string &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.fullName is string &&
+        data.fullName.size() >= 1 &&
+        data.fullName.size() <= 120 &&
+        isBoundedString(data.email, 160) &&
+        (!( 'photoURL' in data ) || isBoundedString(data.photoURL, 500)) &&
+        data.calendarAccess is bool &&
+        data.paidDesignsAccess is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Public Site Config (read: public, write: Owner/Admin only) ---
+    match /siteConfig/{docId} {
+      allow get: if docId == 'public' && isValidId(docId);
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        docId == 'public' &&
+        isValidId(docId) &&
+        isValidSiteConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // --- Non-PII Access Code Verification ---
+    match /accessCodes/{code} {
+      allow get: if isValidCodeId(code);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidCodeId(code) &&
+        isValidAccessCode(incoming(), code) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidCodeId(code);
+    }
+
+    // --- Owner-Only Buyer License Metadata (PII Isolated) ---
+    match /licenseRecords/{code} {
+      allow get: if isAdmin() && isValidCodeId(code);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidCodeId(code) &&
+        isValidLicenseRecord(incoming(), code) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidCodeId(code) &&
+        isValidLicenseRecord(incoming(), code) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidCodeId(code);
+    }
+
+    // --- Hashed Owner Master Code Lookup (No plaintext, no listing) ---
+    match /masterAccess/{codeHash} {
+      allow get: if isValidHashId(codeHash);
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        isValidHashId(codeHash) &&
+        isValidMasterAccess(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidHashId(codeHash);
+    }
+
+    // --- Registered Users & Owner Approval Flags ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().calendarAccess == false &&
+        incoming().paidDesignsAccess == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['calendarAccess', 'paidDesignsAccess', 'fullName', 'photoURL', 'updatedAt'])) ||
+          (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'photoURL', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // --- Trusted Admin UID Markers (server-managed) ---
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

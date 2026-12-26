@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import {
   Check,
+  Cloud,
+  CloudOff,
   Crown,
   Download,
   Globe,
@@ -33,8 +35,13 @@ interface OwnerPanelViewProps {
   users?: RegisteredUserAccount[];
   vipPassActive: boolean;
   isOwner?: boolean;
+  isCloudAdmin?: boolean;
+  cloudAdminEmail?: string | null;
+  isCloudSyncing?: boolean;
   isCalendarUnlockedOnDevice: boolean;
   onUpdateSiteData: (next: SiteData) => boolean;
+  onConnectCloudAdmin?: () => void;
+  onSyncAllToCloud?: () => void;
   onToggleUserCalendarAccess?: (userId: string, nextValue: boolean) => void;
   onToggleUserPaidDesignsAccess?: (userId: string, nextValue: boolean) => void;
   onDeleteUser?: (userId: string) => void;
@@ -53,8 +60,13 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
   users = [],
   vipPassActive,
   isOwner = false,
+  isCloudAdmin = false,
+  cloudAdminEmail = null,
+  isCloudSyncing = false,
   isCalendarUnlockedOnDevice,
   onUpdateSiteData,
+  onConnectCloudAdmin,
+  onSyncAllToCloud,
   onToggleUserCalendarAccess,
   onToggleUserPaidDesignsAccess,
   onDeleteUser,
@@ -359,6 +371,89 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{t.ownerPanel.logout}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Cross-Device Cloud Sync Banner */}
+      <div
+        className={`rounded-xl border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          isCloudAdmin
+            ? 'bg-emerald-50/80 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-800'
+            : 'bg-amber-50/85 dark:bg-amber-950/35 border-amber-300 dark:border-amber-800'
+        }`}
+      >
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+          {isCloudAdmin ? (
+            <Cloud className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
+          ) : (
+            <CloudOff className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+          )}
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              {isCloudAdmin
+                ? lang === 'bn'
+                  ? 'ক্লাউড সিঙ্ক চালু আছে (সব মোবাইলে কাজ করবে)'
+                  : lang === 'ur'
+                    ? 'کلاؤڈ سنک فعال ہے (تمام موبائل پر کام کرے گا)'
+                    : lang === 'ar'
+                      ? 'المزامنة السحابية مفعلة (يعمل على جميع الهواتف)'
+                      : 'Cloud Sync Active (Works on All Mobiles)'
+                : lang === 'bn'
+                  ? 'অন্য মোবাইলে Access Code কাজ করাতে Cloud Sync চালু করুন'
+                  : lang === 'ur'
+                    ? 'دوسرے موبائل پر Access Code چلانے کے لیے Cloud Sync آن کریں'
+                    : lang === 'ar'
+                      ? 'فعّل المزامنة السحابية لكي تعمل رموز الوصول على الهواتف الأخرى'
+                      : 'Connect Cloud Sync so Access Codes work on all mobiles'}
+            </div>
+            <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+              {isCloudAdmin
+                ? `${cloudAdminEmail || ''} · ${
+                    lang === 'bn'
+                      ? 'সব নতুন কোড, মাস্টার কোড ও পরিবর্তন অটোমেটিক ক্লাউডে সেভ হচ্ছে।'
+                      : 'All new codes, master code, banners & settings auto-sync to cloud.'
+                  }`
+                : lang === 'bn'
+                  ? 'একবার মালিকের Google অ্যাকাউন্ট দিয়ে কানেক্ট করে "Sync to Cloud" চাপুন।'
+                  : 'Sign in once with the owner Google account and push your local codes to cloud.'}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {isCloudAdmin ? (
+            <button
+              type="button"
+              disabled={isCloudSyncing}
+              onClick={onSyncAllToCloud}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              <span>
+                {isCloudSyncing
+                  ? lang === 'bn'
+                    ? 'সিঙ্ক হচ্ছে...'
+                    : 'Syncing...'
+                  : lang === 'bn'
+                    ? 'সব ডেটা ক্লাউডে সিঙ্ক করুন'
+                    : 'Sync Local Data to Cloud'}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isCloudSyncing}
+              onClick={onConnectCloudAdmin}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              <span>
+                {lang === 'bn'
+                  ? 'Connect Cloud Sync (Google)'
+                  : 'Connect Cloud Sync (Google)'}
+              </span>
             </button>
           )}
         </div>

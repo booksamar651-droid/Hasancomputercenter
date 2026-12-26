@@ -16,6 +16,7 @@ import {
   buildWhatsAppUrl,
   isCalendarAccessCodeValid,
 } from '../utils/siteStorage';
+import { verifyAccessCodeInCloud } from '../utils/cloudSync';
 import { formatAccountDate } from '../utils/userAuth';
 import { useLanguage } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/translations';
@@ -47,6 +48,7 @@ export const MyAccountModal: React.FC<MyAccountModalProps> = ({
   const ua = t.userAuth;
   const [codeInput, setCodeInput] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
 
   if (!isOpen || !user) return null;
 
@@ -67,32 +69,51 @@ export const MyAccountModal: React.FC<MyAccountModalProps> = ({
     requestMsg
   );
 
-  const handleSubmitCode = (e: React.FormEvent) => {
+  const handleSubmitCode = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (checking) return;
     const cleaned = codeInput.trim().toUpperCase();
     if (!cleaned) {
       setErrorMsg(t.accessGate.errEmpty);
       return;
     }
 
-    const disabledKey = siteData.calendarAccess.licenseKeys.find(
-      (k) => k.code.trim().toUpperCase() === cleaned && !k.active
-    );
-    if (disabledKey) {
-      setErrorMsg(
-        interpolate(t.accessGate.errSuspended, { phone: siteData.profile.phone })
-      );
-      return;
-    }
-
-    if (!isCalendarAccessCodeValid(cleaned, siteData)) {
-      setErrorMsg(t.accessGate.errInvalid);
-      return;
-    }
-
+    setChecking(true);
     setErrorMsg(null);
-    setCodeInput('');
-    onApplyAccessCode(cleaned);
+    try {
+      const cloudStatus = await verifyAccessCodeInCloud(cleaned);
+      if (cloudStatus === 'valid_master' || cloudStatus === 'valid_license') {
+        setCodeInput('');
+        onApplyAccessCode(cleaned);
+        return;
+      }
+      if (cloudStatus === 'suspended') {
+        setErrorMsg(
+          interpolate(t.accessGate.errSuspended, { phone: siteData.profile.phone })
+        );
+        return;
+      }
+
+      const disabledKey = siteData.calendarAccess.licenseKeys.find(
+        (k) => k.code.trim().toUpperCase() === cleaned && !k.active
+      );
+      if (disabledKey) {
+        setErrorMsg(
+          interpolate(t.accessGate.errSuspended, { phone: siteData.profile.phone })
+        );
+        return;
+      }
+
+      if (!isCalendarAccessCodeValid(cleaned, siteData)) {
+        setErrorMsg(t.accessGate.errInvalid);
+        return;
+      }
+
+      setCodeInput('');
+      onApplyAccessCode(cleaned);
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
@@ -270,10 +291,11 @@ export const MyAccountModal: React.FC<MyAccountModalProps> = ({
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                disabled={checking}
+                className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
               >
                 <Unlock className="w-4 h-4" />
-                <span>{ua.applyCodeBtn}</span>
+                <span>{checking ? '...' : ua.applyCodeBtn}</span>
               </button>
             </div>
             {errorMsg && (
